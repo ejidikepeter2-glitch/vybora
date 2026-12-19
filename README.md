@@ -1,39 +1,21 @@
 # VYBORA
 
-**Connect. Share. Compete.**
+VYBORA authentication milestone built with React, TypeScript, Vite and Firebase Authentication.
 
-VYBORA is a mobile-first social community and gaming platform prototype built with React, TypeScript and Vite.
+## Included
+- Email/password registration and sign-in
+- Google sign-in using Firebase redirect flow
+- Password reset
+- TOTP multi-factor enrollment using a QR code or manual setup key
+- Six-digit Google Authenticator challenge at sign-in
 
-## Run locally
+## Required Firebase setup
+1. Create a separate Firebase project for VYBORA.
+2. Enable Email/Password and Google under Authentication sign-in providers.
+3. Enable TOTP multi-factor authentication using Firebase Authentication with Identity Platform. TOTP MFA requires the applicable Identity Platform upgrade.
+4. Add the Firebase web app values as VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID and VITE_FIREBASE_APP_ID environment variables.
+5. Add localhost and your production hostname to Authentication authorized domains.
 
-```bash
-npm install
-npm run dev
-```
+Never commit .env.local, service-account JSON, private keys or server secrets.
 
-## Checks
-
-```bash
-npm run typecheck
-npm run build
-```
-
-## Current stage
-
-This first version is a front-end prototype. It includes a responsive social feed, sample stories, a post composer, reaction toggles, search filtering, navigation states, and light/dark themes.
-
-The displayed profiles and posts are sample content. Authentication, persistent posts, messaging, calls, media uploads, notifications, moderation, tournaments, and the virtual-coin system are not connected yet. Do not treat the demo controls as production services.
-
-## Planned architecture
-
-- React + TypeScript + Vite
-- Firebase Authentication and Firestore for accounts and social data
-- Firebase Storage or another approved storage provider for media
-- Server-verified permissions and moderation actions
-- Skill-based games and non-cash virtual coins only in the initial release
-
-Virtual Coins are intended to be non-transferable, non-redeemable, and have no cash value. No real-money betting, withdrawals, or cash-equivalent prizes are part of the initial scope.
-
-## Project separation
-
-VYBORA is an independent project. It does not modify or replace LA2 Coaching Center.
+The social feed, messaging, storage, gaming, moderation and admin services remain separate implementation milestones. This authentication screen does not invent sample users or posts.
