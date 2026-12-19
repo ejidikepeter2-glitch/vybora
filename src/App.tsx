@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   Bell, Bookmark, ChevronDown, Compass, Gamepad2, Heart, Home, ImagePlus,
   MessageCircle, MoreHorizontal, Moon, Plus, Search, Send, Settings, Share2,
-  Smile, Sparkles, Sun, Users, Video, X, Trophy, Flame, Menu, Globe2
+  Smile, Sparkles, Sun, Users, X, Trophy, Flame, Menu, Globe2
 } from 'lucide-react'
 
 type Post = {
