@@ -1,174 +1,43 @@
-import { useMemo, useState } from 'react'
-import {
-  Bell, Bookmark, ChevronDown, Compass, Gamepad2, Heart, Home, ImagePlus,
-  MessageCircle, MoreHorizontal, Moon, Plus, Search, Send, Settings, Share2,
-  Smile, Sparkles, Sun, Users, X, Trophy, Flame, Menu, Globe2
-} from 'lucide-react'
+import {useEffect,useState} from "react";
+import {GoogleAuthProvider,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithRedirect,getRedirectResult,onAuthStateChanged,sendPasswordResetEmail,signOut,updateProfile,getMultiFactorResolver,multiFactor,TotpMultiFactorGenerator,type User,type MultiFactorResolver,type TotpSecret} from "firebase/auth";
+import QRCode from "qrcode";
+import {auth,firebaseConfigured} from "./firebase";
+import {ShieldCheck,Users,MessageCircle,Gamepad2,ArrowRight,Eye,EyeOff,CheckCircle2,LogOut,Sun,Moon,Copy,LockKeyhole} from "lucide-react";
 
-type Post = {
-  id: number
-  name: string
-  handle: string
-  time: string
-  avatar: string
-  body: string
-  image?: string
-  likes: number
-  comments: number
-  liked: boolean
-  tag?: string
+type Challenge={resolver:MultiFactorResolver;uid:string};
+export default function App(){
+ const [user,setUser]=useState<User|null>(null),[mode,setMode]=useState<"signup"|"login">("signup"),[name,setName]=useState(""),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[code,setCode]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[dark,setDark]=useState(false),[show,setShow]=useState(false),[challenge,setChallenge]=useState<Challenge|null>(null),[setup,setSetup]=useState<{secret:TotpSecret;qr:string}|null>(null),[manual,setManual]=useState("");
+ useEffect(()=>{if(!auth)return;const stop=onAuthStateChanged(auth,setUser);getRedirectResult(auth).catch(handleMfa);return stop;},[]);
+ function handleMfa(e:unknown){if(!auth)return;const x=e as {code?:string};if(x.code==="auth/multi-factor-auth-required"){const resolver=getMultiFactorResolver(auth,e as never);const hint=resolver.hints.find(h=>h.factorId===TotpMultiFactorGenerator.FACTOR_ID);if(hint){setChallenge({resolver,uid:hint.uid});setError("");return;}}setError(errorText(x.code,(e as Error)?.message));}
+ async function action(fn:()=>Promise<unknown>){setBusy(true);setError("");setNotice("");try{await fn();}catch(e){handleMfa(e);}finally{setBusy(false);}}
+ async function register(){if(!auth)return;await action(async()=>{const c=await createUserWithEmailAndPassword(auth,email.trim(),password);if(name.trim())await updateProfile(c.user,{displayName:name.trim()});setNotice("Account created. Set up your authenticator after signing in.");});}
+ async function login(){if(!auth)return;await action(()=>signInWithEmailAndPassword(auth,email.trim(),password));}
+ async function google(){if(!auth)return;await action(()=>signInWithRedirect(auth,new GoogleAuthProvider()));}
+ async function reset(){if(!auth)return;await action(async()=>{if(!email.trim())throw new Error("Enter your email address first.");await sendPasswordResetEmail(auth,email.trim());setNotice("Password reset email sent.");});}
+ async function startTotp(){if(!auth||!user)return;await action(async()=>{const session=await multiFactor(user).getSession();const secret=await TotpMultiFactorGenerator.generateSecret(session);const qr=await QRCode.toDataURL(secret.generateQrCodeUrl(user.email||email,"VYBORA"));setManual(secret.secretKey);setSetup({secret,qr});});}
+ async function enableTotp(){if(!user||!setup)return;await action(async()=>{if(!/^\d{6}$/.test(code))throw new Error("Enter the current six-digit authenticator code.");const assertion=TotpMultiFactorGenerator.assertionForEnrollment(setup.secret,code);await multiFactor(user).enroll(assertion,"Google Authenticator");setSetup(null);setManual("");setCode("");setNotice("Google Authenticator two-factor security is enabled.");});}
+ async function verifyTotp(){if(!challenge)return;await action(async()=>{if(!/^\d{6}$/.test(code))throw new Error("Enter the six-digit code from Google Authenticator.");const assertion=TotpMultiFactorGenerator.assertionForSignIn(challenge.uid,code);await challenge.resolver.resolveSignIn(assertion);setChallenge(null);setCode("");});}
+ if(!firebaseConfigured||!auth)return <main className="config-page"><section className="config-card"><Brand/><h1>Connect VYBORA authentication</h1><p>The sign-in system is implemented, but your VYBORA Firebase project configuration has not been added. Create the Firebase project, enable Email/Password and Google providers, enable TOTP multi-factor authentication, then add the four Firebase web-app values to your hosting environment.</p><code>VITE_FIREBASE_API_KEY · VITE_FIREBASE_AUTH_DOMAIN · VITE_FIREBASE_PROJECT_ID · VITE_FIREBASE_APP_ID</code><p className="small">Never add a service-account key or private server secret to frontend environment variables.</p></section></main>;
+ if(challenge)return <main className={dark?"page dark":"page"}><section className="challenge card"><Brand/><span className="eyebrow">TWO-STEP VERIFICATION</span><h1>Verify your identity</h1><p>Enter the six-digit code currently shown in your Google Authenticator app.</p><input className="otp" inputMode="numeric" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))} placeholder="000000"/><button className="primary" disabled={busy} onClick={verifyTotp}>{busy?"Checking…":"Verify and sign in"} <ArrowRight size={17}/></button><button className="link" onClick={()=>{setChallenge(null);setCode("");}}>Back</button><Messages error={error} notice={notice}/></section></main>;
+ return <main className={dark?"page dark":"page"}><button className="theme" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun/>:<Moon/>}</button><div className="layout"><aside className="intro"><Brand/><div className="intro-copy"><span className="eyebrow">YOUR WORLD. YOUR PEOPLE.</span><h1>Where connections <em>come alive.</em></h1><p>Meet people, share what matters, build communities and challenge your friends — all in one place.</p><div className="perks"><Perk icon={<Users/>} title="Real connections" text="Build your circle and find your community."/><Perk icon={<MessageCircle/>} title="Conversations that flow" text="Stay close with private messaging."/><Perk icon={<Gamepad2/>} title="Play together" text="Compete, improve and climb the ranks."/></div></div><span className="tagline">CONNECT. SHARE. COMPETE.</span></aside><section className="panel"><div className="mobile-brand"><Brand/></div><div className="form">
+ {user?<><CheckCircle2 className="success" size={34}/><span className="eyebrow">ACCOUNT SECURED</span><h2>Welcome to VYBORA</h2><p className="muted">Signed in as {user.email||user.displayName}.</p><div className="security"><ShieldCheck/><div><b>{multiFactor(user).enrolledFactors.length?"Authenticator protection is enabled":"Add a second layer of security"}</b><span>{multiFactor(user).enrolledFactors.length?"Your account requires an authenticator code at sign-in.":"Set up Google Authenticator to protect your account."}</span></div></div>
+ {!multiFactor(user).enrolledFactors.length&&!setup&&<button className="primary" onClick={startTotp} disabled={busy}>{busy?"Preparing…":"Set up Google Authenticator"} <ArrowRight size={17}/></button>}
+ {setup&&<div className="totp"><h3>Scan this QR code</h3><p>Open Google Authenticator, tap +, then choose Scan a QR code.</p><img src={setup.qr} alt="Google Authenticator setup QR code"/><label>Or enter this setup key manually</label><div className="key"><code>{manual}</code><button onClick={()=>navigator.clipboard.writeText(manual).then(()=>setNotice("Setup key copied."))}><Copy size={16}/></button></div><label>Enter the current six-digit code</label><input className="otp" inputMode="numeric" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,""))} placeholder="000000"/><button className="primary" onClick={enableTotp} disabled={busy}>{busy?"Activating…":"Enable two-factor security"}</button></div>}
+ <button className="secondary" onClick={()=>action(()=>signOut(auth))}><LogOut size={16}/> Sign out</button></>:<>
+ <span className="eyebrow">WELCOME TO YOUR COMMUNITY</span><h2>{mode==="signup"?"Create your account":"Welcome back"}</h2><p className="muted">{mode==="signup"?"Join VYBORA and start connecting.":"Sign in to continue to your world."}</p>
+ <button className="google" onClick={google} disabled={busy}><GoogleIcon/> Continue with Google</button><div className="or"><span/>or use your email<span/></div>
+ {mode==="signup"&&<><label>Full name</label><input value={name} onChange={e=>setName(e.target.value)} placeholder="Your name" autoComplete="name"/></>}
+ <label>Email address</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email"/>
+ <label>Password</label><div className="password"><input type={show?"text":"password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters" autoComplete={mode==="signup"?"new-password":"current-password"}/><button onClick={()=>setShow(!show)}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
+ {mode==="login"&&<button className="forgot" onClick={reset}>Forgot password?</button>}
+ <button className="primary" disabled={busy||!email.trim()||password.length<6} onClick={mode==="signup"?register:login}>{busy?"Please wait…":mode==="signup"?"Create account":"Sign in"} <ArrowRight size={17}/></button>
+ <div className="switch">{mode==="signup"?"Already have an account?":"New to VYBORA?"}<button onClick={()=>{setMode(mode==="signup"?"login":"signup");setError("");setNotice("");}}>{mode==="signup"?"Sign in":"Create account"}</button></div><div className="secure-caption"><LockKeyhole size={14}/> Google sign-in and authenticator verification</div>
+ </>}
+ <Messages error={error} notice={notice}/>
+ </div><footer>Use VYBORA responsibly. <b>© 2026 VYBORA</b></footer></section></div></main>;
 }
-
-const initialPosts: Post[] = [
-  {
-    id: 1, name: 'Amara Okafor', handle: '@amara.creates', time: '12 min ago',
-    avatar: 'https://i.pravatar.cc/100?img=47',
-    body: 'Small progress is still progress. Keep showing up for the things you want. ✨',
-    image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1000&q=85',
-    likes: 128, comments: 24, liked: false, tag: 'Community'
-  },
-  {
-    id: 2, name: 'Daniel James', handle: '@dannyplays', time: '38 min ago',
-    avatar: 'https://i.pravatar.cc/100?img=12',
-    body: 'Who is ready for tonight’s chess challenge? ♟️ Drop your best opening below. Let’s see who takes the leaderboard!',
-    likes: 76, comments: 18, liked: false, tag: 'Gaming'
-  },
-  {
-    id: 3, name: 'Zara Bello', handle: '@zarabel', time: '1 hr ago',
-    avatar: 'https://i.pravatar.cc/100?img=44',
-    body: 'A little colour for your timeline today. What are you creating this week?',
-    image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1000&q=85',
-    likes: 203, comments: 31, liked: false
-  },
-]
-
-const stories = [
-  { name: 'Your story', avatar: 'https://i.pravatar.cc/100?img=5', own: true },
-  { name: 'Amara', avatar: 'https://i.pravatar.cc/100?img=47' },
-  { name: 'Daniel', avatar: 'https://i.pravatar.cc/100?img=12' },
-  { name: 'Zara', avatar: 'https://i.pravatar.cc/100?img=44' },
-  { name: 'Michael', avatar: 'https://i.pravatar.cc/100?img=14' },
-  { name: 'Tomi', avatar: 'https://i.pravatar.cc/100?img=32' },
-]
-
-const navItems = [
-  { label: 'Feed', icon: Home },
-  { label: 'Explore', icon: Compass },
-  { label: 'Messages', icon: MessageCircle, count: '3' },
-  { label: 'Communities', icon: Users },
-  { label: 'Gaming', icon: Gamepad2 },
-  { label: 'Saved', icon: Bookmark },
-]
-
-function App() {
-  const [dark, setDark] = useState(false)
-  const [active, setActive] = useState('Feed')
-  const [posts, setPosts] = useState(initialPosts)
-  const [draft, setDraft] = useState('')
-  const [showComposer, setShowComposer] = useState(false)
-  const [mobileMenu, setMobileMenu] = useState(false)
-  const [notice, setNotice] = useState('')
-  const [query, setQuery] = useState('')
-
-  const visiblePosts = useMemo(() => posts.filter(post =>
-    !query || post.body.toLowerCase().includes(query.toLowerCase()) ||
-    post.name.toLowerCase().includes(query.toLowerCase())
-  ), [posts, query])
-
-  function publishPost() {
-    if (!draft.trim()) return
-    setPosts([{ id: Date.now(), name: 'You', handle: '@you', time: 'Just now',
-      avatar: 'https://i.pravatar.cc/100?img=5', body: draft.trim(),
-      likes: 0, comments: 0, liked: false }, ...posts])
-    setDraft('')
-    setShowComposer(false)
-    setNotice('Your post has been shared.')
-  }
-
-  function toggleLike(id: number) {
-    setPosts(current => current.map(post => post.id === id
-      ? { ...post, liked: !post.liked, likes: post.likes + (post.liked ? -1 : 1) }
-      : post))
-  }
-
-  return (
-    <div className={dark ? 'app dark' : 'app'}>
-      <header className="topbar">
-        <div className="brand-wrap">
-          <button className="mobile-menu icon-btn" aria-label="Open menu" onClick={() => setMobileMenu(!mobileMenu)}><Menu size={21}/></button>
-          <a className="brand" href="#" onClick={() => setActive('Feed')}><span className="brand-mark">V</span><span>VYBORA</span></a>
-        </div>
-        <div className="search-box"><Search size={18}/><input aria-label="Search VYBORA" placeholder="Search people, posts, games..." value={query} onChange={e => setQuery(e.target.value)}/><kbd>⌘ K</kbd></div>
-        <div className="top-actions">
-          <button className="icon-btn theme-btn" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={19}/> : <Moon size={19}/>}</button>
-          <button className="icon-btn notification-btn" aria-label="Notifications" onClick={() => setNotice('You’re all caught up!')}><Bell size={19}/><i/></button>
-          <button className="profile-mini" onClick={() => setActive('Profile')}><img src="https://i.pravatar.cc/100?img=5" alt="Your profile"/><ChevronDown size={14}/></button>
-        </div>
-      </header>
-
-      <div className="layout">
-        <aside className={mobileMenu ? 'left-sidebar open' : 'left-sidebar'}>
-          <div className="side-profile"><img src="https://i.pravatar.cc/100?img=5" alt="Your profile"/><div><strong>Welcome back!</strong><span>@yourprofile</span></div></div>
-          <div className="side-label">MENU</div>
-          <nav className="side-nav">
-            {navItems.map(item => <button key={item.label} className={active === item.label ? 'nav-item selected' : 'nav-item'} onClick={() => { setActive(item.label); setMobileMenu(false) }}><item.icon size={19}/><span>{item.label}</span>{'count' in item && <b>{item.count}</b>}</button>)}
-          </nav>
-          <div className="side-label space-label">YOUR SPACE</div>
-          <button className="nav-item" onClick={() => setActive('Events')}><Globe2 size={19}/><span>Events</span></button>
-          <button className="nav-item" onClick={() => setActive('Settings')}><Settings size={19}/><span>Settings</span></button>
-          <div className="sidebar-promo"><div className="promo-icon"><Trophy size={20}/></div><strong>Ready to compete?</strong><p>Challenge friends and climb the rankings.</p><button onClick={() => setActive('Gaming')}>Explore games <span>→</span></button></div>
-          <div className="sidebar-footer">About · Privacy · Terms<br/>© 2026 VYBORA</div>
-        </aside>
-
-        <main className="feed-column">
-          <div className="welcome-row"><div><div className="eyebrow"><Sparkles size={14}/> YOUR COMMUNITY, YOUR MOMENT</div><h1>Good evening <span>👋</span></h1><p>Here’s what’s happening in your world.</p></div><button className="primary-btn desktop-create" onClick={() => setShowComposer(true)}><Plus size={18}/> Create post</button></div>
-
-          <section className="stories-panel">
-            <div className="section-heading"><h2>Stories</h2><button onClick={() => setNotice('All stories are up to date.')}>See all <span>→</span></button></div>
-            <div className="stories-row">
-              {stories.map(story => <button className="story" key={story.name} onClick={() => setNotice(story.own ? 'Story creation is coming soon.' : story.name + '’s story is coming soon.')}><span className={story.own ? 'story-ring own' : 'story-ring'}>{story.own && <i><Plus size={13}/></i>}<img src={story.avatar} alt=""/></span><span>{story.name}</span></button>)}
-            </div>
-          </section>
-
-          <section className="composer-card">
-            <div className="composer-top"><img src="https://i.pravatar.cc/100?img=5" alt="Your profile"/><button onClick={() => setShowComposer(true)}>What’s on your mind?</button></div>
-            <div className="composer-bottom"><button onClick={() => setNotice('Photo and video uploads will be enabled when media storage is connected.')}><ImagePlus size={18}/> Photo / Video</button><button onClick={() => setNotice('Feeling and activity is coming soon.')}><Smile size={18}/> Feeling</button><button className="composer-share" onClick={() => setShowComposer(true)}><Send size={16}/> Post</button></div>
-          </section>
-
-          <div className="feed-heading"><div><h2>{active === 'Feed' ? 'Your feed' : active}</h2><span>Updates from your community</span></div><button className="filter-btn" onClick={() => setNotice('Showing the latest posts.')}>Latest <ChevronDown size={15}/></button></div>
-
-          {visiblePosts.length === 0 ? <div className="empty-state"><Search size={25}/><strong>No posts found</strong><span>Try another search term.</span></div> : visiblePosts.map(post => <article className="post-card" key={post.id}>
-            <div className="post-head"><img src={post.avatar} alt=""/><div className="post-author"><strong>{post.name}</strong><span>{post.handle} · {post.time}</span></div><button className="icon-btn more-btn" aria-label="More post options" onClick={() => setNotice('More post options are coming soon.')}><MoreHorizontal size={21}/></button></div>
-            {post.tag && <span className="post-tag">{post.tag}</span>}
-            <p className="post-body">{post.body}</p>
-            {post.image && <img className="post-image" src={post.image} alt="Shared post"/>}
-            <div className="post-stats"><span>{post.likes.toLocaleString()} likes</span><span>{post.comments} comments</span></div>
-            <div className="post-actions"><button className={post.liked ? 'liked' : ''} onClick={() => toggleLike(post.id)}><Heart size={18} fill={post.liked ? 'currentColor' : 'none'}/> Like</button><button onClick={() => setNotice('Comments are coming soon.')}><MessageCircle size={18}/> Comment</button><button onClick={() => setNotice('Sharing will be available soon.')}><Share2 size={18}/> Share</button></div>
-          </article>)}
-          <div className="demo-note">You’re viewing a preview with sample community posts.</div>
-        </main>
-
-        <aside className="right-sidebar">
-          <section className="right-card">
-            <div className="section-heading"><h2>Trending now</h2><Flame size={17} className="trending-icon"/></div>
-            {[['#VyboraLaunch','2.4k posts'],['#WeekendGaming','1.8k posts'],['#CreativeMinds','986 posts']].map((trend, i) => <button className="trend-row" key={trend[0]} onClick={() => setQuery(trend[0])}><span className="trend-number">0{i+1}</span><span><strong>{trend[0]}</strong><small>{trend[1]}</small></span><MoreHorizontal size={17}/></button>)}
-            <button className="see-more" onClick={() => setNotice('More trends are coming soon.')}>Explore trends →</button>
-          </section>
-          <section className="right-card">
-            <div className="section-heading"><h2>People you may know</h2><button onClick={() => setNotice('More suggestions are coming soon.')}>See all</button></div>
-            {[['Nina Williams', 'Design enthusiast', 25], ['Samuel Ade', 'Gamer & creator', 13], ['Kemi Ojo', 'Music lover', 49]].map(person => <div className="person-row" key={person[0]}><img src={'https://i.pravatar.cc/100?img='+person[2]} alt=""/><div><strong>{person[0]}</strong><small>{person[1]}</small></div><button aria-label={'Add '+person[0]} onClick={() => setNotice('Friend requests will be enabled when accounts are connected.')}><Plus size={17}/></button></div>)}
-          </section>
-          <section className="gaming-card"><div className="game-art"><Gamepad2 size={27}/><span>VYBORA ARENA</span></div><div className="gaming-copy"><span className="eyebrow">PLAY • CHALLENGE • WIN</span><h3>Your next match awaits.</h3><p>Find your game and challenge the community.</p><button onClick={() => setActive('Gaming')}>Enter gaming centre <span>→</span></button></div></section>
-          <div className="right-footer">Made for connection. Built for community.</div>
-        </aside>
-      </div>
-
-      <nav className="mobile-bottom">{[{label:'Feed',icon:Home},{label:'Explore',icon:Compass},{label:'Create',icon:Plus},{label:'Messages',icon:MessageCircle},{label:'Gaming',icon:Gamepad2}].map(item => <button key={item.label} className={active === item.label ? 'active' : ''} onClick={() => item.label === 'Create' ? setShowComposer(true) : setActive(item.label)}><item.icon size={21}/><span>{item.label}</span></button>)}</nav>
-
-      {showComposer && <div className="modal-backdrop" onClick={() => setShowComposer(false)}><section className="composer-modal" onClick={e => e.stopPropagation()}><div className="modal-head"><h2>Create a post</h2><button className="icon-btn" onClick={() => setShowComposer(false)}><X size={20}/></button></div><div className="modal-user"><img src="https://i.pravatar.cc/100?img=5" alt=""/><strong>You</strong></div><textarea autoFocus value={draft} onChange={e => setDraft(e.target.value)} placeholder="Share something with your community..." rows={5}/><div className="modal-bottom"><span>Your post will be public in this demo.</span><button className="primary-btn" disabled={!draft.trim()} onClick={publishPost}>Share post <Send size={16}/></button></div></section></div>}
-      {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice('')}><X size={15}/></button></div>}
-    </div>
-  )
-}
-
-export default App
+function Brand(){return <div className="brand"><span>V</span> VYBORA</div>}
+function Perk({icon,title,text}:{icon:React.ReactNode;title:string;text:string}){return <div className="perk">{icon}<div><b>{title}</b><small>{text}</small></div></div>}
+function Messages({error,notice}:{error:string;notice:string}){return <>{error&&<div className="message error">{error}</div>}{notice&&<div className="message notice">{notice}</div>}</>}
+function GoogleIcon(){return <svg width="19" height="19" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.8-6.8C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5Z"/><path fill="#4285F4" d="M47 24.5c0-1.6-.2-3.1-.4-4.5H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.9 47 24.5Z"/><path fill="#FBBC05" d="M10.5 28.6a14.4 14.4 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2Z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48Z"/></svg>}
+function errorText(code?:string,message?:string){const map:Record<string,string>={"auth/email-already-in-use":"An account with this email already exists.","auth/invalid-credential":"Email or password is incorrect.","auth/weak-password":"Choose a stronger password.","auth/too-many-requests":"Too many attempts. Please wait and try again.","auth/network-request-failed":"Network error. Check your connection.","auth/operation-not-allowed":"Enable this sign-in method in Firebase Authentication.","auth/unauthorized-domain":"Add this domain to Firebase Authentication authorized domains."};return code&&map[code]||message||"Something went wrong. Please try again."}
