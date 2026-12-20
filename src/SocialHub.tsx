@@ -17,7 +17,7 @@ export default function SocialHub({section,user}:{section:string;user:User}){
  if(section==="Groups")q=query(collection(db,"groups"),orderBy("createdAt","desc"));
  if(section==="Gaming")q=query(collection(db,"gameScores"),orderBy("score","desc"));
  if(section==="Admin"){getDoc(doc(db,"users",user.uid)).then(s=>setAdmin(s.exists()&&s.data().role==="admin"));q=query(collection(db,"reports"),orderBy("createdAt","desc"));}
- if(q)return onSnapshot(q,s=>setItems(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setErr(e.code==="permission-denied"?"Firestore rules do not yet allow this feature. Publish the VYBORA rules update.":e.message));
+ if(q)return onSnapshot(q,(s:any)=>setItems(s.docs.map((d:any)=>({id:d.id,...d.data()}))),(e:any)=>setErr(e.code==="permission-denied"?"Firestore rules do not yet allow this feature. Publish the VYBORA rules update.":e.message));
  if(section==="Profile")getDoc(doc(db,"profiles",user.uid)).then(s=>{if(s.exists())setProfile(p=>({...p,...s.data()} as typeof p));}).catch(e=>setErr(e.message));
  },[section,user.uid]);
  async function act(fn:()=>Promise<unknown>){setBusy(true);setErr("");setNote("");try{await fn();setText("");setTo("");setNote("Saved successfully.");}catch(e){setErr(e instanceof Error?e.message:"Action failed.");}finally{setBusy(false);}}
