@@ -18,10 +18,10 @@
           heading.textContent = title;
           heading.style.color = '#6654d9';
           var message = document.createElement('p');
-          message.textContent = 'The VYBORA page could not finish starting. This diagnostic helps identify whether the app script failed to load or crashed.';
+          message.textContent = 'VYBORA could not start. The details below identify whether the JavaScript file is missing, blocked, or downloaded but not executed.';
           var diagnostic = document.createElement('pre');
           diagnostic.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:#fff;border:1px solid #ddd;border-radius:8px;font-size:12px';
-          diagnostic.textContent = String(detail || 'No browser error details were provided.');
+          diagnostic.textContent = typeof detail === 'string' ? detail : JSON.stringify(detail, null, 2);
           panel.appendChild(heading);
           panel.appendChild(message);
           panel.appendChild(diagnostic);
@@ -29,18 +29,43 @@
         }
         window.addEventListener('error', function (event) {
           if (event.target && event.target.tagName === 'SCRIPT') {
-            show('VYBORA JavaScript failed to load', event.target.src || 'The app script could not be downloaded.');
+            show('VYBORA JavaScript failed to load', { script: event.target.src || '(unknown script)', message: event.message || '' });
           } else if (event.message) {
-            show('VYBORA startup error', event.message + (event.filename ? '\\n' + event.filename + ':' + event.lineno : ''));
+            show('VYBORA startup error', { message: event.message, file: event.filename, line: event.lineno, column: event.colno });
           }
         }, true);
         window.addEventListener('unhandledrejection', function (event) {
           var reason = event.reason;
-          show('VYBORA startup promise failed', reason && (reason.stack || reason.message) || reason);
+          show('VYBORA startup promise failed', reason && (reason.stack || reason.message) || String(reason));
         });
-        window.setTimeout(function () {
+        window.setTimeout(async function () {
+          if (document.documentElement.dataset.vyboraMounted === 'true') return;
+          var info = {
+            page: location.href,
+            browser: navigator.userAgent,
+            online: navigator.onLine,
+            readyState: document.readyState,
+            scripts: []
+          };
+          var scripts = Array.prototype.slice.call(document.querySelectorAll('script[type="module"]'));
+          for (var i = 0; i < scripts.length; i++) {
+            var src = scripts[i].src || scripts[i].getAttribute('src') || '(missing src)';
+            var item = { url: src };
+            try {
+              var response = await fetch(src, { cache: 'no-store' });
+              item.httpStatus = response.status;
+              item.ok = response.ok;
+              item.contentType = response.headers.get('content-type');
+              var body = await response.text();
+              item.bytes = body.length;
+              item.preview = body.slice(0, 100);
+            } catch (error) {
+              item.fetchError = error && error.message ? error.message : String(error);
+            }
+            info.scripts.push(item);
+          }
           if (document.documentElement.dataset.vyboraMounted !== 'true') {
-            show('VYBORA app did not mount', 'The browser loaded the page but React did not mount within 12 seconds. Check whether the JavaScript asset request is blocked or returning an error.');
+            show('VYBORA startup diagnostic', info);
           }
         }, 12000);
       })();
