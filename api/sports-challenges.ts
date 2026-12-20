@@ -36,6 +36,7 @@ export default async function handler(req:Req,res:Res){
     tx.update(walletRef,{balance:Number(wallet.data()?.balance||0)-stake,updatedAt:FieldValue.serverTimestamp()});
     tx.set(challengeRef,{challengerId:uid,opponentId,participants:[uid,opponentId],fixtureId,leagueName:String(fixture.league?.name||""),homeTeam:String(fixture.teams?.home?.name||""),awayTeam:String(fixture.teams?.away?.name||""),kickoff:fixture.fixture?.date||null,challengerPick:selection,stake,status:"pending",createdAt:FieldValue.serverTimestamp()});
     tx.set(db.collection("virtualWalletTransactions").doc(),{userId:uid,kind:"challenge_stake",amount:-stake,description:"Friend prediction challenge escrow",challengeId:challengeRef.id,createdAt:FieldValue.serverTimestamp()});
+    tx.set(db.collection("notifications").doc(),{receiverId:opponentId,actorId:uid,actorName:"A VYBORA friend",type:"sports_challenge",title:"New football prediction challenge",body:"A friend challenged you to predict "+fixture.teams.home.name+" vs "+fixture.teams.away.name+".",link:"Sportsbook",read:false,createdAt:FieldValue.serverTimestamp()});
    });
    return json(res,201,{challengeId:challengeRef.id,status:"pending"});
   }
@@ -52,6 +53,7 @@ export default async function handler(req:Req,res:Res){
     tx.update(walletRef,{balance:Number(wallet.data()?.balance||0)-Number(data.stake),updatedAt:FieldValue.serverTimestamp()});
     tx.update(challengeRef,{opponentPick:selection,status:"active",joinedAt:FieldValue.serverTimestamp()});
     tx.set(db.collection("virtualWalletTransactions").doc(),{userId:uid,kind:"challenge_stake",amount:-Number(data.stake),description:"Friend prediction challenge escrow",challengeId,createdAt:FieldValue.serverTimestamp()});
+    tx.set(db.collection("notifications").doc(),{receiverId:data.challengerId,actorId:uid,actorName:"A VYBORA friend",type:"sports_challenge",title:"Your prediction challenge was accepted",body:"Your friend joined your football prediction challenge.",link:"Sportsbook",read:false,createdAt:FieldValue.serverTimestamp()});
    });
    return json(res,200,{status:"active"});
   }
@@ -96,6 +98,7 @@ export default async function handler(req:Req,res:Res){
      tx.update(walletB,{balance:Number(wb.data()?.balance||0)+stake,updatedAt:FieldValue.serverTimestamp()});
     }
     tx.update(challengeRef,{status:winner?"settled":"draw",winnerId:winner,finalHome:home,finalAway:away,settledAt:FieldValue.serverTimestamp()});
+    for(const receiverId of [String(data.challengerId),String(data.opponentId)])tx.set(db.collection("notifications").doc(),{receiverId,actorId:uid,actorName:"VYBORA Sports",type:"sports_challenge",title:"Prediction challenge settled",body:winner?(winner===receiverId?"You won the virtual coin challenge.":"Your friend won the virtual coin challenge."):"The challenge tied and both stakes were refunded.",link:"Sportsbook",read:false,createdAt:FieldValue.serverTimestamp()});
     if(winner)tx.set(db.collection("virtualWalletTransactions").doc(),{userId:winner,kind:"challenge_prize",amount:payout,description:"Won friend prediction challenge",challengeId,createdAt:FieldValue.serverTimestamp()});
     else for(const id of [String(data.challengerId),String(data.opponentId)])tx.set(db.collection("virtualWalletTransactions").doc(),{userId:id,kind:"challenge_refund",amount:stake,description:"Prediction challenge tied — stake refunded",challengeId,createdAt:FieldValue.serverTimestamp()});
    });
