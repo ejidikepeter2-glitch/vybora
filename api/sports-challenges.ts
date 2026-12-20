@@ -55,6 +55,21 @@ export default async function handler(req:Req,res:Res){
    });
    return json(res,200,{status:"active"});
   }
+  if(action==="cancel"){
+   const challengeId=String(req.body?.challengeId||""),challengeRef=db.collection("sportsChallenges").doc(challengeId),walletRef=db.collection("virtualWallets").doc(uid);
+   await db.runTransaction(async tx=>{
+    const [challenge,wallet]=await Promise.all([tx.get(challengeRef),tx.get(walletRef)]);
+    if(!challenge.exists)throw Object.assign(new Error("Challenge not found."),{status:404});
+    const data=challenge.data()!;
+    if(data.challengerId!==uid||data.status!=="pending")throw Object.assign(new Error("Only your unaccepted challenge can be cancelled."),{status:409});
+    if(!wallet.exists)throw new Error("Your virtual wallet is unavailable.");
+    const stake=Number(data.stake||0);
+    tx.update(walletRef,{balance:Number(wallet.data()?.balance||0)+stake,updatedAt:FieldValue.serverTimestamp()});
+    tx.update(challengeRef,{status:"cancelled",cancelledAt:FieldValue.serverTimestamp()});
+    tx.set(db.collection("virtualWalletTransactions").doc(),{userId:uid,kind:"challenge_refund",amount:stake,description:"Cancelled unaccepted friend challenge — stake refunded",challengeId,createdAt:FieldValue.serverTimestamp()});
+   });
+   return json(res,200,{status:"cancelled"});
+  }
   if(action==="settle"){
    const challengeId=String(req.body?.challengeId||"");
    const challengeRef=db.collection("sportsChallenges").doc(challengeId),challenge=await challengeRef.get();
