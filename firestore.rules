@@ -155,7 +155,18 @@ service cloud.firestore {
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 4000
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if signedIn() && resource.data.senderId == request.auth.uid;
+      allow update: if signedIn()
+        && (
+          (resource.data.senderId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text'])
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0
+            && request.resource.data.text.size() <= 4000)
+          || (resource.data.recipientId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+            && request.resource.data.read == true)
+        );
+      allow delete: if signedIn() && resource.data.senderId == request.auth.uid;
     }
 
     match /stories/{storyId} {
@@ -226,7 +237,7 @@ service cloud.firestore {
         && request.resource.data.actorId == request.auth.uid
         && request.resource.data.receiverId is string
         && request.resource.data.receiverId != request.auth.uid
-        && request.resource.data.type in ['friend_request','friend_accepted','message','call']
+        && request.resource.data.type in ['friend_request','friend_accepted','message','call','comment','reaction']
         && request.resource.data.title is string
         && request.resource.data.body is string
         && request.resource.data.read == false
