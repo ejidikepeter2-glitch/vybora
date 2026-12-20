@@ -51,6 +51,38 @@ service cloud.firestore {
         && resource.data.authorId == request.auth.uid;
     }
 
+    match /posts/{postId}/likes/{likeId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && likeId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['userId','createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow delete: if signedIn() && likeId == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /posts/{postId}/comments/{commentId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['authorId','authorName','text','createdAt'])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 80
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn()
+        && resource.data.authorId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000;
+      allow delete: if signedIn() && resource.data.authorId == request.auth.uid;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
