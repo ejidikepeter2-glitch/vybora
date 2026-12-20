@@ -20,7 +20,7 @@ export default async function handler(req:Req,res:Res){
     const now=new Date(),from=now.toISOString().slice(0,10),to=new Date(now.getTime()+7*86400000).toISOString().slice(0,10);
     rows=await football("fixtures?league="+selected.id+"&season="+(now.getUTCMonth()<6?now.getUTCFullYear()-1:now.getUTCFullYear())+"&from="+from+"&to="+to,1800000);
    }
-   const allowed=new Set(LEAGUES.map(l=>l.id));
+   const allowed=new Set<number>(LEAGUES.map(l=>l.id));
    rows=rows.filter((x:any)=>allowed.has(Number(x.league?.id)));
    if(league)rows=rows.filter((x:any)=>String(x.league?.id)===league);
    return json(res,200,{fixtures:rows,updatedAt:Date.now(),source:"API-Football",user:uid});
