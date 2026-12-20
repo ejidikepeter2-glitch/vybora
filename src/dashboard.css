@@ -524,3 +524,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-team-follow{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px}
 .vy-team-follow button{min-height:34px;padding:0 11px;border:1px solid var(--vy-line);border-radius:20px;background:var(--vy-bg);color:var(--vy-accent);font-size:10px;font-weight:750}
 .vy-sports-tools>button.active{border-color:var(--vy-accent);background:var(--vy-soft);color:var(--vy-accent)}
+
+
+.vy-admin-adjust{display:grid;gap:10px;padding:14px;margin:12px 0 20px;border:1px solid var(--vy-line);border-radius:13px;background:var(--vy-bg)}
+.vy-admin-adjust h4{margin:0 0 2px}
+.vy-admin-adjust label{display:grid;gap:6px;font-size:11px;font-weight:750}
+.vy-admin-adjust input{width:100%;box-sizing:border-box;height:42px;padding:0 10px;border:1px solid var(--vy-line);border-radius:9px;background:var(--vy-card);color:var(--vy-text);font-size:14px}
+.vy-admin-adjust button{min-height:44px;border:0;border-radius:10px;background:var(--vy-accent);color:white;font-weight:800}
+.vy-sports-admin>p{font-size:11px;line-height:1.5;color:var(--vy-muted)}
+.vy-sports-admin>h4{margin:20px 0 5px;font-size:12px}
