@@ -220,6 +220,63 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /notifications/{notificationId} {
+      allow read: if signedIn() && resource.data.receiverId == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.actorId == request.auth.uid
+        && request.resource.data.receiverId is string
+        && request.resource.data.receiverId != request.auth.uid
+        && request.resource.data.type in ['friend_request','friend_accepted','message','call']
+        && request.resource.data.title is string
+        && request.resource.data.body is string
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn()
+        && resource.data.receiverId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool;
+      allow delete: if signedIn() && resource.data.receiverId == request.auth.uid;
+    }
+
+    match /calls/{callId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.callerId == request.auth.uid
+        && request.resource.data.calleeId is string
+        && request.resource.data.calleeId != request.auth.uid
+        && request.resource.data.members.size() == 2
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.calleeId in request.resource.data.members
+        && request.resource.data.kind in ['audio','video']
+        && request.resource.data.status == 'ringing'
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.members
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status in ['accepted','declined','failed'])
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','endedAt'])
+            && request.resource.data.status == 'ended')
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offer'])
+            && resource.data.callerId == request.auth.uid)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer'])
+            && resource.data.calleeId == request.auth.uid)
+        );
+      allow delete: if false;
+
+      match /candidates/{candidateId} {
+        function callMember() {
+          return signedIn()
+            && request.auth.uid in get(/databases/$(database)/documents/calls/$(callId)).data.members;
+        }
+        allow read: if callMember();
+        allow create: if callMember()
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.candidate is map;
+        allow update, delete: if false;
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
