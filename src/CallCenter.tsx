@@ -8,7 +8,7 @@ export type ActiveCall={id:string;callerId:string;calleeId:string;callerName:str
 export function CallCenter({user,activeCall,setActiveCall}:{user:User;activeCall:ActiveCall|null;setActiveCall:Dispatch<SetStateAction<ActiveCall|null>>}){
  const [incoming,setIncoming]=useState<ActiveCall|null>(null),[callError,setCallError]=useState(""),[muted,setMuted]=useState(false),[cameraOff,setCameraOff]=useState(false);
  const localVideo=useRef<HTMLVideoElement>(null),remoteVideo=useRef<HTMLVideoElement>(null),remoteAudio=useRef<HTMLAudioElement>(null),pcRef=useRef<RTCPeerConnection|null>(null),localStream=useRef<MediaStream|null>(null),pending=useRef<RTCIceCandidateInit[]>([]),offerStarted=useRef(false),answerStarted=useRef(false);
- useEffect(()=>onSnapshot(query(collection(db,"calls"),where("members","array-contains",user.uid),where("calleeId","==",user.uid),where("status","==","ringing")),s=>{const d=s.docs.find(x=>x.id!==activeCall?.id);if(d){const v=d.data();setIncoming({id:d.id,...v} as ActiveCall);}else setIncoming(null);},e=>setCallError(e.message)),[user.uid,activeCall?.id]);
+ useEffect(()=>onSnapshot(query(collection(db,"calls"),where("members","array-contains",user.uid)),s=>{const d=s.docs.find(x=>x.id!==activeCall?.id&&x.data().calleeId===user.uid&&x.data().status==="ringing");if(d){const v=d.data();setIncoming({id:d.id,...v} as ActiveCall);}else setIncoming(null);},e=>setCallError(e.message)),[user.uid,activeCall?.id]);
  useEffect(()=>{
   if(!activeCall)return;
   let alive=true;offerStarted.current=false;answerStarted.current=false;pending.current=[];setCallError("");
