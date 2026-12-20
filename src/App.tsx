@@ -5,7 +5,7 @@ import {GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPass
 import QRCode from "qrcode";
 import {auth,firebaseConfigured} from "./firebase";
 import Dashboard from "./Dashboard";
-import {ShieldCheck,Users,MessageCircle,Gamepad2,ArrowRight,Eye,EyeOff,CheckCircle2,LogOut,Sun,Moon,Copy,LockKeyhole} from "lucide-react";
+import {ShieldCheck,Users,MessageCircle,Gamepad2,ArrowRight,Eye,EyeOff,CheckCircle2,LogOut,Copy,LockKeyhole} from "lucide-react";
 
 type Challenge={resolver:MultiFactorResolver;uid:string};
 function getAuthInstance():Auth{if(!auth)throw new Error("Firebase is not configured.");return auth;}
