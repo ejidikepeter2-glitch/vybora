@@ -4,7 +4,7 @@ export default async function handler(req:any,res:any){
   let stage="loading OTP service";
   let otpRef:any=null,otpSaved=false;
   try{
-    const otp=await import("../server/otp");
+    const otp=await import("../server/otp.js");
     const body=otp.parseBody(req),email=otp.normalizeEmail(body.email);
     if(!otp.validEmail(email)) return json(400,{error:"Enter a valid email address."});
     stage="connecting Firebase Admin";
