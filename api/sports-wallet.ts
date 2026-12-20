@@ -17,8 +17,8 @@ export default async function handler(req:Req,res:Res){
   });
   const [wallet,history]=await Promise.all([
    walletRef.get(),
-   db.collection("virtualWalletTransactions").where("userId","==",uid).orderBy("createdAt","desc").limit(40).get()
+   db.collection("virtualWalletTransactions").where("userId","==",uid).limit(100).get()
   ]);
-  return json(res,200,{balance:Number(wallet.data()?.balance||0),currency:"VYBORA coins",transactions:history.docs.map(d=>({id:d.id,...d.data()})),cashValue:0,withdrawalsEnabled:false});
+  return json(res,200,{balance:Number(wallet.data()?.balance||0),currency:"VYBORA coins",transactions:history.docs.map(d=>({id:d.id,...d.data()})).sort((a:any,b:any)=>(b.createdAt?._seconds||0)-(a.createdAt?._seconds||0)).slice(0,40),cashValue:0,withdrawalsEnabled:false});
  }catch(e){return json(res,(e as any)?.status||500,{error:e instanceof Error?e.message:"Could not load your virtual wallet."});}
 }
