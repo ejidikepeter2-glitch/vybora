@@ -62,6 +62,18 @@ service cloud.firestore {
       allow update: if false;
     }
 
+
+    match /posts/{postId}/reactions/{reactionId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && reactionId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['userId','reaction','createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.reaction in ['like','love','care','haha','wow','sad','angry']
+        && request.resource.data.createdAt == request.time;
+      allow delete: if signedIn() && reactionId == request.auth.uid;
+    }
+
     match /posts/{postId}/comments/{commentId} {
       allow read: if signedIn();
       allow create: if signedIn()
