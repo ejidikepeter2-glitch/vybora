@@ -26,7 +26,7 @@ export default async function handler(req:Req,res:Res){
    const friendshipId=[uid,opponentId].sort().join("_"),friendship=await db.collection("friendships").doc(friendshipId).get();
    if(!friendship.exists||!(friendship.data()?.members||[]).includes(uid)||!(friendship.data()?.members||[]).includes(opponentId))
     return json(res,403,{error:"You can only challenge an accepted VYBORA friend."});
-   const rows=await football("fixtures?id="+fixtureId,15000),fixture=rows[0];
+   const rows=await football("fixtures?id="+fixtureId,60*1000),fixture=rows[0];
    if(!fixture||new Date(fixture.fixture?.date||0).getTime()<=Date.now()||!["NS","TBD"].includes(String(fixture.fixture?.status?.short||"NS")))
     return json(res,409,{error:"Challenges can only be created before kick-off."});
    const walletRef=db.collection("virtualWallets").doc(uid),challengeRef=db.collection("sportsChallenges").doc();
@@ -77,7 +77,7 @@ export default async function handler(req:Req,res:Res){
    const data=challenge.data()!;
    if(!data.participants?.includes(uid))return json(res,403,{error:"Only challenge participants can settle this result."});
    if(data.status!=="active")return json(res,409,{error:"This challenge is not awaiting settlement."});
-   const rows=await football("fixtures?id="+Number(data.fixtureId),15000),fixture=rows[0];
+   const rows=await football("fixtures?id="+Number(data.fixtureId),60*1000),fixture=rows[0];
    if(!fixture||!["FT","AET","PEN"].includes(String(fixture.fixture?.status?.short||"")))return json(res,409,{error:"The match has not officially finished."});
    const home=Number(fixture.goals?.home),away=Number(fixture.goals?.away);
    if(!Number.isFinite(home)||!Number.isFinite(away))return json(res,409,{error:"The final score is unavailable."});
