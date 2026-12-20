@@ -27,3 +27,13 @@ html[data-theme=dark]{--vy-bg:#0d0f18;--vy-card:#171a27;--vy-text:#f4f4fb;--vy-m
 .vy-post-media{margin:12px -2px 4px;border-radius:14px;overflow:hidden;background:#111;max-height:620px}
 .vy-post-media img,.vy-post-media video{display:block;width:100%;max-height:620px;object-fit:contain}
 @media(max-width:600px){.vy-post-media{margin-left:-4px;margin-right:-4px;border-radius:10px}.vy-post-media img,.vy-post-media video{max-height:460px}}
+
+
+.vy-post-stats{padding:8px 2px;color:var(--muted,#687386);font-size:12px;border-bottom:1px solid var(--border,#e6e8ee)}
+.vy-post-actions button.is-liked{color:#e04466}
+.vy-comments{padding:12px 2px 2px;display:grid;gap:10px}
+.vy-comment{display:grid;gap:3px;padding:9px 11px;background:var(--surface-2,#f4f5f8);border-radius:12px;font-size:13px}
+.vy-comment span{overflow-wrap:anywhere}
+.vy-comments form{display:flex;gap:8px}
+.vy-comments input{flex:1;min-width:0;border:1px solid var(--border,#e6e8ee);border-radius:22px;padding:10px 13px;background:var(--surface,#fff);color:var(--text,#202534)}
+.vy-comments form button{border:0;border-radius:20px;padding:0 14px;background:var(--accent,#635bff);color:white;font-weight:700}
