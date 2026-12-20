@@ -1,19 +1,21 @@
 export default async function handler(req:any,res:any){
   const json=(status:number,data:unknown)=>res.status(status).json(data);
   if(req.method!=="POST") return json(405,{error:"Method not allowed."});
+  let stage="loading OTP service";
   try{
-    // Load server-only dependencies inside the handler so initialization errors
-    // are caught and returned as JSON instead of a Vercel invocation crash.
     const otp=await import("../server/otp");
     const body=otp.parseBody(req),email=otp.normalizeEmail(body.email);
     if(!otp.validEmail(email)) return json(400,{error:"Enter a valid email address."});
+    stage="connecting Firebase Admin";
     const {auth,db,pepper}=otp.adminServices();
+    stage="checking Firebase Authentication";
     try{
       await auth.getUserByEmail(email);
       return json(409,{error:"An account with this email already exists. Please sign in."});
     }catch(error:any){
       if(error?.code!=="auth/user-not-found") throw error;
     }
+    stage="checking Firestore OTP cooldown";
     const ref=db.collection("vybora_email_otps").doc(encodeURIComponent(email));
     const previous=await ref.get();
     const now=Date.now();
@@ -22,6 +24,7 @@ export default async function handler(req:any,res:any){
     const code=otp.newOtp();
     const key=process.env.RESEND_API_KEY;
     if(!key) return json(503,{error:"Email delivery is not configured."});
+    stage="sending email through Resend";
     const response=await fetch("https://api.resend.com/emails",{
       method:"POST",
       headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
@@ -35,8 +38,9 @@ export default async function handler(req:any,res:any){
     if(!response.ok){
       const detail=await response.text();
       console.error("Resend delivery failed:",response.status,detail.slice(0,300));
-      return json(502,{error:"We couldn't send the code. Check your Resend sender/domain setup and try again."});
+      return json(502,{error:"We couldn't send the code. Check your Resend sender/domain setup and try again.",diagnostic:process.env.VERCEL_ENV==="preview"?"Resend rejected the email (HTTP "+response.status+").":undefined});
     }
+    stage="saving OTP record in Firestore";
     await ref.set({
       email,
       codeHash:otp.otpHash(email,code,pepper),
@@ -45,8 +49,11 @@ export default async function handler(req:any,res:any){
       attempts:0
     });
     return json(200,{message:"Verification code sent. Check your inbox and spam folder."});
-  }catch(error){
-    console.error("send-code error",error);
-    return json(500,{error:"Unable to send a verification code right now. Please try again."});
+  }catch(error:any){
+    console.error("send-code error at",stage,error);
+    return json(500,{
+      error:"Unable to send a verification code right now. Please try again.",
+      diagnostic:process.env.VERCEL_ENV==="preview"?stage+": "+String(error?.code||error?.name||"server error"):undefined
+    });
   }
 }
