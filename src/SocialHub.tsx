@@ -4,7 +4,7 @@ import {addDoc,collection,deleteDoc,doc,getDoc,onSnapshot,orderBy,query,serverTi
 import type {User} from "firebase/auth";
 import {db} from "./firebase";
 import {uploadVyboraMedia} from "./imagekit";
-import {Send,UserPlus,Check,Save,ShieldAlert,Image as ImageIcon,Video,Users,MessageCircle,Compass,Camera,Clapperboard,Gamepad2,Bell,Bookmark,Settings,ShieldCheck,Plus,Clock3,Globe2} from "lucide-react";
+import {Send,UserPlus,Check,Save,ShieldAlert,Image as ImageIcon,Video,Users,MessageCircle,Compass,Camera,Clapperboard,Gamepad2,Bell,Bookmark,Settings,ShieldCheck,Plus,Clock3} from "lucide-react";
 type Item={id:string;[k:string]:any};
 const name=(u:User)=>u.displayName||u.email?.split("@")[0]||"VYBORA member";
 export default function SocialHub({section,user}:{section:string;user:User}){
