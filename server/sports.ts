@@ -24,6 +24,18 @@ export async function signedIn(req:RequestLike){
  const decoded=await services.auth.verifyIdToken(token);
  return {uid:decoded.uid,db:services.db};
 }
+async function reserveFootballQuota(db:any){
+ const now=Date.now(),day=new Date(now).toISOString().slice(0,10),minute=Math.floor(now/60000);
+ const dayRef=db.collection("sportsApiUsage").doc(day),minuteRef=db.collection("sportsApiUsage").doc(day+"_"+minute);
+ await db.runTransaction(async(tx:any)=>{
+  const [daily,currentMinute]=await Promise.all([tx.get(dayRef),tx.get(minuteRef)]);
+  const dailyCount=Number(daily.data()?.calls||0),minuteCount=Number(currentMinute.data()?.calls||0);
+  if(dailyCount>=90)throw Object.assign(new Error("Today's free football-data allowance is nearly used. Please try again after the daily reset."),{status:429});
+  if(minuteCount>=8)throw Object.assign(new Error("Too many live-data refreshes at once. Please wait a minute and try again."),{status:429});
+  tx.set(dayRef,{calls:dailyCount+1,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+  tx.set(minuteRef,{calls:minuteCount+1,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+ });
+}
 export async function football(path:string,ttlMs=30000){
  const key=(process.env.FOOTBALL_API_KEY||"").trim();
  if(!key)throw Object.assign(new Error("Football data is not connected yet. Add FOOTBALL_API_KEY in Vercel to activate live fixtures and markets."),{status:503});
@@ -38,6 +50,7 @@ export async function football(path:string,ttlMs=30000){
   cache.set(url,{expires:Number(stored.data()?.expiresAt),value});
   return value;
  }
+ await reserveFootballQuota(db);
  const response=await fetch(url,{headers:{"x-apisports-key":key}});
  if(!response.ok)throw Object.assign(new Error("Football data provider returned HTTP "+response.status+"."),{status:502});
  const data=await response.json() as ApiResponse;
