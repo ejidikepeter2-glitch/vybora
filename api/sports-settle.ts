@@ -9,14 +9,14 @@ function outcome(market:string,pick:string,home:number,away:number):"win"|"loss"
  }
  if(n.includes("double chance")){
   const result=home>away?"home":home<away?"away":"draw";
-  const includes=p.replace(/\s/g,"").replace(/\/|or|,/g,"").replace(/home/g,"h").replace(/draw/g,"d").replace(/away/g,"a");
-  return (includes==="hd"&&["home","draw"].includes(result))||(includes==="da"&&["draw","away"].includes(result))||(includes==="ha"&&["home","away"].includes(result))?"win":"loss";
+  const normalized=p.replace(/\s/g,"").replace(/\/|or|,/g,"").replace(/home/g,"h").replace(/draw/g,"d").replace(/away/g,"a");
+  return (normalized==="hd"&&["home","draw"].includes(result))||(normalized==="da"&&["draw","away"].includes(result))||(normalized==="ha"&&["home","away"].includes(result))?"win":"loss";
  }
  if(n.includes("over/under")||n.includes("total goals")||n.includes("goals over")||n.includes("goals")){
   const line=Number((p.match(/\d+(?:\.\d+)?/)||[])[0]);
   if(!Number.isFinite(line))return "void";
-  if(p.startsWith("over"))return total>line?"win":"loss";
-  if(p.startsWith("under"))return total<line?"win":"loss";
+  if(p.startsWith("over"))return total>line?"win":total<line?"loss":"void";
+  if(p.startsWith("under"))return total<line?"win":total>line?"loss":"void";
  }
  if(n.includes("winner")||n.includes("1x2")||n.includes("full time result")||n.includes("match result")){
   const result=home>away?"home":home<away?"away":"draw";
@@ -41,22 +41,40 @@ export default async function handler(req:Req,res:Res){
   if(!["FT","AET","PEN"].includes(status))return json(res,409,{error:"This match is not officially finished yet. Bets remain open."});
   const home=Number(fixture.goals?.home),away=Number(fixture.goals?.away);
   if(!Number.isFinite(home)||!Number.isFinite(away))return json(res,409,{error:"The final score is not available yet."});
-  const snap=await db.collection("virtualBets").where("fixtureId","==",fixtureId).where("status","==","open").get();
-  let settled=0;
+  const snap=await db.collection("virtualBets").where("legsFixtureIds","array-contains",fixtureId).get();
+  let settled=0,updated=0;
   for(const betDoc of snap.docs){
-   const betRef=betDoc.ref;
-   await db.runTransaction(async tx=>{
-    const current=await tx.get(betRef);if(!current.exists||current.data()?.status!=="open")return;
-    const bet=current.data()!,result=outcome(String(bet.marketName||""),String(bet.selection||""),home,away);
+   const did=await db.runTransaction(async tx=>{
+    const current=await tx.get(betDoc.ref);if(!current.exists||current.data()?.status!=="open")return false;
+    const bet=current.data()!,legs=Array.isArray(bet.legs)?bet.legs:[{
+     fixtureId:Number(bet.fixtureId),marketName:String(bet.marketName||""),selection:String(bet.selection||""),odds:Number(bet.odds||1),status:"open"
+    }];
+    let changed=false;
+    const next=legs.map((leg:any)=>{
+     if(Number(leg.fixtureId)!==fixtureId||leg.status!=="open")return leg;
+     changed=true;return {...leg,status:outcome(String(leg.marketName||""),String(leg.selection||""),home,away),finalHome:home,finalAway:away};
+    });
+    if(!changed)return false;
+    const hasLoss=next.some((l:any)=>l.status==="loss");
+    const allResolved=next.every((l:any)=>l.status!=="open");
+    let finalStatus="open",credit=0,kind="winnings";
+    if(hasLoss)finalStatus="lost";
+    else if(allResolved){
+     const winningLegs=next.filter((l:any)=>l.status==="win");
+     if(!winningLegs.length){finalStatus="void";credit=Number(bet.stake||0);kind="refund";}
+     else{finalStatus="won";credit=Math.round(Number(bet.stake||0)*winningLegs.reduce((n:number,l:any)=>n*Number(l.odds||1),1)*100)/100;}
+    }
+    if(finalStatus==="open"){tx.update(betDoc.ref,{legs:next});return false;}
     const walletRef=db.collection("virtualWallets").doc(String(bet.userId)),wallet=await tx.get(walletRef);
-    if(!wallet.exists)return;
-    const balance=Number(wallet.data()?.balance||0),credit=result==="win"?Number(bet.potentialReturn||0):result==="void"?Number(bet.stake||0):0;
+    if(!wallet.exists)return false;
+    const balance=Number(wallet.data()?.balance||0);
     tx.update(walletRef,{balance:balance+credit,updatedAt:FieldValue.serverTimestamp()});
-    tx.update(betRef,{status:result==="win"?"won":result==="loss"?"lost":"void",finalHome:home,finalAway:away,settledAt:FieldValue.serverTimestamp(),payout:credit});
-    if(credit>0)tx.set(db.collection("virtualWalletTransactions").doc(),{userId:bet.userId,kind:result==="win"?"winnings":"refund",amount:credit,description:(result==="win"?"Won":"Refunded")+" virtual bet: "+bet.homeTeam+" vs "+bet.awayTeam,betId:betRef.id,createdAt:FieldValue.serverTimestamp()});
-    settled++;
+    tx.update(betDoc.ref,{legs:next,status:finalStatus,payout:credit,settledAt:FieldValue.serverTimestamp(),settlementScore:{home,away}});
+    if(credit>0)tx.set(db.collection("virtualWalletTransactions").doc(),{userId:bet.userId,kind,amount:credit,description:(kind==="winnings"?"Won":"Refunded")+" virtual bet",betId:betDoc.id,createdAt:FieldValue.serverTimestamp()});
+    return true;
    });
+   if(did)settled++;else updated++;
   }
-  return json(res,200,{fixtureId,finalScore:{home,away},settled,alreadySettled:snap.size-settled});
+  return json(res,200,{fixtureId,finalScore:{home,away},settled,legsUpdated:updated});
  }catch(e){return json(res,(e as any)?.status||500,{error:e instanceof Error?e.message:"Could not settle virtual bets."});}
 }
