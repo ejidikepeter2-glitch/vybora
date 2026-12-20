@@ -6,8 +6,8 @@ export default async function handler(req:Req,res:Res){
  try{
   const {uid,db}=await signedIn(req);
   if(req.method==="GET"){
-   const snap=await db.collection("virtualBets").where("userId","==",uid).orderBy("createdAt","desc").limit(100).get();
-   return json(res,200,{bets:snap.docs.map(d=>({id:d.id,...d.data()}))});
+   const snap=await db.collection("virtualBets").where("userId","==",uid).limit(100).get();
+   return json(res,200,{bets:snap.docs.map(d=>({id:d.id,...d.data()})).sort((a:any,b:any)=>(b.createdAt?._seconds||0)-(a.createdAt?._seconds||0))});
   }
   if(req.method!=="POST")return json(res,405,{error:"Method not allowed."});
   const input=Array.isArray(req.body?.selections)?req.body.selections:[req.body];
