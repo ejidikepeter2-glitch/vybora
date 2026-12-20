@@ -1,7 +1,7 @@
 import {useEffect,useState} from "react";
 import type {ReactNode} from "react";
 import type {Auth} from "firebase/auth";
-import {GoogleAuthProvider,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithRedirect,getRedirectResult,onAuthStateChanged,sendPasswordResetEmail,sendEmailVerification,signOut,updateProfile,EmailAuthProvider,reauthenticateWithCredential,reauthenticateWithPopup,getMultiFactorResolver,multiFactor,TotpMultiFactorGenerator,type User,type MultiFactorResolver,type TotpSecret} from "firebase/auth";
+import {GoogleAuthProvider,signInWithEmailAndPassword,signInWithRedirect,getRedirectResult,onAuthStateChanged,sendPasswordResetEmail,sendEmailVerification,signOut,EmailAuthProvider,reauthenticateWithCredential,reauthenticateWithPopup,getMultiFactorResolver,multiFactor,TotpMultiFactorGenerator,type User,type MultiFactorResolver,type TotpSecret} from "firebase/auth";
 import QRCode from "qrcode";
 import {auth,firebaseConfigured} from "./firebase";
 import {ShieldCheck,Users,MessageCircle,Gamepad2,ArrowRight,Eye,EyeOff,CheckCircle2,LogOut,Sun,Moon,Copy,LockKeyhole} from "lucide-react";
