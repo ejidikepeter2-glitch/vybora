@@ -533,3 +533,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-admin-adjust button{min-height:44px;border:0;border-radius:10px;background:var(--vy-accent);color:white;font-weight:800}
 .vy-sports-admin>p{font-size:11px;line-height:1.5;color:var(--vy-muted)}
 .vy-sports-admin>h4{margin:20px 0 5px;font-size:12px}
+
+
+.vy-team-stat{padding:7px 0;border-bottom:1px solid var(--vy-line)}
+.vy-team-stat:last-child{border:0}.vy-team-stat> b{display:block;padding:4px 0 7px;font-size:10px;color:var(--vy-accent)}
