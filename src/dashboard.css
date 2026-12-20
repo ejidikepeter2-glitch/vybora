@@ -228,3 +228,62 @@ html[data-theme=dark]{--vy-bg:#0d0f18;--vy-card:#171a27;--vy-text:#f4f4fb;--vy-m
 .vy-settings-list article>svg{width:22px;height:22px;color:var(--vy-accent)}
 .vy-settings-list article>div{display:grid;gap:4px}.vy-settings-list small{font-size:11px;color:var(--vy-muted);line-height:1.4}
 @media(max-width:600px){.vy-page-head{padding:14px;gap:11px}.vy-page-icon{width:42px;height:42px;flex-basis:42px}.vy-page-head h2{font-size:20px}.vy-page-head p{font-size:11px}.vy-explore-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vy-story-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vy-story-card{min-height:230px}.vy-reels-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vy-hub-row{padding:10px}.vy-hub-form{padding:13px}}
+
+
+/* Cross-device finishing: phones, tablets, iPadOS, desktop and touch systems */
+html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; scroll-padding-top:84px; }
+body{min-width:320px; min-height:100svh; min-height:100dvh; overscroll-behavior-y:contain;}
+#root,.vy-app{min-height:100svh; min-height:100dvh;}
+button,input,textarea,select{font:inherit}
+button,a,[role="button"]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,var(--vy-accent) 70%,transparent);outline-offset:3px}
+.vy-top{padding-top:env(safe-area-inset-top)}
+.vy-mobile-nav{padding-bottom:max(5px,env(safe-area-inset-bottom));min-height:calc(62px + env(safe-area-inset-bottom))}
+.vy-layout{padding-bottom:max(100px,calc(100px + env(safe-area-inset-bottom)))}
+.vy-drawer{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.vy-main,.vy-hub,.vy-page,.vy-post,.vy-composer{min-width:0;max-width:100%}
+.vy-post-text,.vy-comment,.vy-hub-row,.vy-chat-bubble,.vy-page-head{overflow-wrap:anywhere;word-break:normal}
+.vy-explore-card img,.vy-explore-card video,.vy-story-card img,.vy-story-card video,.vy-reel-card video{max-width:100%}
+.vy-hub-form input,.vy-hub-form textarea,.vy-comments input,.vy-compose-top textarea{font-size:16px}
+.vy-mobile-nav button,.vy-icon,.vy-menu-trigger,.vy-drawer-head button,.vy-drawer-section button{min-height:44px}
+.vy-post-actions>button,.vy-react-wrap>button{min-height:44px}
+@media (min-width:761px) and (max-width:1024px){
+  .vy-layout{grid-template-columns:clamp(170px,21vw,205px) minmax(0,1fr);gap:clamp(14px,2vw,22px);padding-left:clamp(14px,2vw,22px);padding-right:clamp(14px,2vw,22px)}
+  .vy-main{max-width:none}
+  .vy-right{display:none}
+  .vy-top-inner{padding-left:18px;padding-right:18px;gap:14px}
+  .vy-brand{min-width:160px}
+  .vy-top-tabs{gap:clamp(4px,2vw,22px)}
+}
+@media (min-width:1025px) and (max-width:1280px){
+  .vy-layout{grid-template-columns:220px minmax(0,1fr) 230px;gap:18px;padding-left:18px;padding-right:18px}
+  .vy-main{max-width:none}
+}
+@media (max-width:760px){
+  .vy-top{padding-top:env(safe-area-inset-top)}
+  .vy-top-inner{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  .vy-layout{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+  .vy-mobile-nav{padding-left:max(5px,env(safe-area-inset-left));padding-right:max(5px,env(safe-area-inset-right));padding-bottom:env(safe-area-inset-bottom);height:calc(62px + env(safe-area-inset-bottom))}
+  .vy-hub-form input,.vy-hub-form textarea,.vy-comments input,.vy-compose-top textarea{font-size:16px}
+  .vy-hub-form button,.vy-hub-row>button,.vy-hub-media-picker button{min-height:44px}
+}
+@media (max-width:380px){
+  .vy-brand{font-size:16px}
+  .vy-top-inner{gap:7px}
+  .vy-search{min-width:0;padding-left:10px;padding-right:10px}
+  .vy-search input{font-size:12px}
+  .vy-top-actions{gap:3px}
+  .vy-layout{padding-left:8px;padding-right:8px}
+  .vy-compose-bottom{flex-wrap:wrap}
+  .vy-compose-bottom>div{flex:1;justify-content:space-between}
+  .vy-compose-bottom>button{min-width:76px;justify-content:center}
+  .vy-post-actions>button,.vy-react-wrap>button{gap:3px;font-size:10px}
+  .vy-drawer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vy-explore-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (hover:hover) and (pointer:fine){
+  .vy-post-actions>button:hover,.vy-left nav button:hover,.vy-drawer-grid button:hover{transition:background .15s ease,color .15s ease}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
