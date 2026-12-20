@@ -17,7 +17,7 @@ export default function SocialHub({section,user,onCall}:{section:string;user:Use
  const fileRef=useRef<HTMLInputElement>(null);
  const playerCards=useMemo(()=>cards.map((v,i)=>({id:i,value:v})),[cards]);
  useEffect(()=>{setItems([]);setErr("");let stops:(()=>void)[]=[];
-  const listen=<T extends Item>(q:any,cb:(v:T[])=>void)=>stops.push(onSnapshot(q,s=>cb(s.docs.map((d:any)=>({id:d.id,...d.data()} as T))),(e:any)=>setErr(e.code==="permission-denied"?"Firestore rules need the VYBORA social feature permissions.":e.message)));
+  const listen=<T extends Item>(q:any,cb:(v:T[])=>void)=>stops.push(onSnapshot(q,(s:any)=>cb(s.docs.map((d:any)=>({id:d.id,...d.data()} as T))),(e:any)=>setErr(e.code==="permission-denied"?"Firestore rules need the VYBORA social feature permissions.":e.message)));
   if(section==="Explore")listen(query(collection(db,"posts"),orderBy("createdAt","desc"),limit(60)),setItems);
   if(section==="Friends"){
    listen(query(collection(db,"friendRequests"),where("receiverId","==",user.uid)),setRequests);
