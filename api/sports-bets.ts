@@ -3,6 +3,13 @@ import {football,json,signedIn,normalizeOdds} from "../server/sports.js";
 type Req={method?:string;headers?:Record<string,string|string[]|undefined>;body?:any};
 type Res={status:(n:number)=>Res;json:(v:unknown)=>void};
 export default async function handler(req:Req,res:Res){
+ if(req.method==="GET"){
+  try{
+   const {uid,db}=await signedIn(req);
+   const snap=await db.collection("virtualBets").where("userId","==",uid).orderBy("createdAt","desc").limit(100).get();
+   return json(res,200,{bets:snap.docs.map(d=>({id:d.id,...d.data()}))});
+  }catch(e){return json(res,(e as any)?.status||500,{error:e instanceof Error?e.message:"Could not load bet history."});}
+ }
  if(req.method!=="POST")return json(res,405,{error:"Method not allowed."});
  try{
   const {uid,db}=await signedIn(req);
