@@ -13,7 +13,7 @@ export default async function handler(req:Req,res:Res){
    const league=value(req.query?.league);
    const live=value(req.query?.live)==="true";
    let rows:any[]=[];
-   if(live)rows=await football("fixtures?live="+liveCodes,15*60*1000);
+   if(live)rows=await football("fixtures?live="+liveCodes,20*60*1000);
    else{
     const selected=LEAGUES.find(l=>String(l.id)===league);
     if(!selected)return json(res,400,{error:"Choose a supported league."});
