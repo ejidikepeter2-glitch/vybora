@@ -1,11 +1,11 @@
-import {useEffect,useRef,useState} from "react";
+import {lazy,Suspense,useEffect,useRef,useState} from "react";
 import type {FormEvent} from "react";
 import {collection,addDoc,onSnapshot,orderBy,query,serverTimestamp,doc,setDoc,deleteDoc,getDoc} from "firebase/firestore";
 import {signOut,type User} from "firebase/auth";
 import {auth,db} from "./firebase";
 import {uploadVyboraMedia} from "./imagekit";
-import SocialHub from "./SocialHub";
-import {CallCenter} from "./CallCenter";
+const SocialHub=lazy(()=>import("./SocialHub"));
+const CallCenter=lazy(()=>import("./CallCenter").then(m=>({default:m.CallCenter})));
 import type {ActiveCall} from "./CallCenter";
 import {Home,Compass,Users,MessageCircle,Gamepad2,Bell,Bookmark,UserRound,Settings,Search,Plus,Image,Send,LogOut,Sun,Moon,ChevronDown,MessageSquare,Share2,MoreHorizontal,Globe2,ShieldCheck,Menu as MenuIcon,Clapperboard,X,Camera,Grid3X3,Video} from "lucide-react";
 import "./dashboard.css";
@@ -50,12 +50,12 @@ export default function Dashboard({user}:{user:User}){
      <div className="vy-stories"><button className="vy-story add" onClick={()=>go("Stories")}><span><Plus/></span><b>Create story</b></button>{posts.filter(p=>p.mediaUrl).slice(0,8).map(p=><button className="vy-story" key={p.id} onClick={()=>go("Stories")}><span className="story-ring"><img src={p.mediaUrl} alt="Story preview"/></span><b>{p.authorName}</b></button>)}</div>
      <form id="vy-composer" className="vy-composer" onSubmit={publish}><input ref={fileInput} type="file" accept="image/*,video/*" hidden onChange={e=>setSelectedFile(e.target.files?.[0]||null)}/><div className="vy-compose-top"><span className="vy-avatar">{initials}</span><textarea value={draft} onChange={e=>setDraft(e.target.value)} placeholder={"What's on your mind, "+displayName+"?"} maxLength={5000}/></div>{selectedFile&&<div className="vy-selected-file">{selectedFile.name}<button type="button" onClick={()=>setSelectedFile(null)}>Remove</button></div>}<div className="vy-compose-bottom"><div><button type="button" className="vy-compose-option" onClick={()=>fileInput.current?.click()}><Image/> Photo/video</button><button type="button" className="vy-compose-option" onClick={()=>go("Stories")}><Camera/> Story</button><button type="button" className="vy-compose-option" onClick={()=>go("Reels")}><Video/> Reel</button></div><button disabled={(!draft.trim()&&!selectedFile)||publishing}><Send size={16}/>{publishing?"Publishing…":"Post"}</button></div></form>
      {feedError&&<div className="vy-alert">{feedError}</div>}<div className="vy-feed-label">Your feed <span><Globe2 size={14}/> Latest posts</span></div>{loading?<div className="vy-empty">Loading your feed…</div>:posts.length===0?<div className="vy-empty"><div>✦</div><h3>Your feed starts here</h3><p>Share a photo, video or update with your community.</p></div>:posts.map(p=><PostCard key={p.id} post={p} user={user} timeLabel={timeLabel}/>)}
-    </>:<SocialHub section={active} user={user} onCall={(id,name,video)=>{void startCall(id,name,video);}}/>}
+    </>:<Suspense fallback={<div className="vy-empty">Loading {active}…</div>}><SocialHub section={active} user={user} onCall={(id,name,video)=>{void startCall(id,name,video);}}/></Suspense>}
    </section>
    <aside className="vy-right"><div className="vy-right-card profile-card"><div className="vy-avatar">{initials}</div><b>{displayName}</b><small>{user.email}</small><button onClick={()=>go("Profile")}>View profile</button></div><div className="vy-right-card"><b>Your shortcuts</b>{[["Friends",Users],["Messages",MessageCircle],["Groups",Grid3X3],["Reels",Clapperboard]].map(([label,Icon])=><button className="vy-shortcut" key={label as string} onClick={()=>go(label as string)}><Icon/><span>{label as string}</span></button>)}</div><footer>Privacy · Terms · Help<br/>© 2026 VYBORA</footer></aside>
   </div>
   <nav className="vy-mobile-nav">{[["Home",Home],["Explore",Compass],["Reels",Clapperboard],["Messages",MessageCircle],["Menu",MenuIcon]].map(([label,Icon])=><button key={label as string} className={active===label?"selected":""} onClick={()=>label==="Menu"?setDrawer(true):go(label as string)}><Icon/><small>{label as string}</small></button>)}</nav>
   {drawer&&<div className="vy-drawer-backdrop" onClick={()=>setDrawer(false)}><aside className="vy-drawer" onClick={e=>e.stopPropagation()}><div className="vy-drawer-head"><div><b>Menu</b><small>VYBORA</small></div><button aria-label="Close menu" onClick={()=>setDrawer(false)}><X/></button></div><button className="vy-drawer-profile" onClick={()=>go("Profile")}><span className="vy-avatar">{initials}</span><span><b>{displayName}</b><small>View your profile</small></span><ChevronDown/></button><div className="vy-drawer-grid">{nav.map(([label,Icon])=><button key={label} onClick={()=>go(label)}><Icon/><span>{label}</span></button>)}</div><div className="vy-drawer-section"><b>Settings & preferences</b><button onClick={()=>setDark(v=>!v)}>{dark?<Sun/>:<Moon/>}<span>{dark?"Switch to light mode":"Switch to dark mode"}</span></button><button onClick={()=>go("Settings")}><Settings/><span>Settings & privacy</span></button><button onClick={()=>go("Account security")}><ShieldCheck/><span>Account security</span></button><button onClick={()=>signOut(auth!)}><LogOut/><span>Log out</span></button></div><small className="vy-drawer-foot">VYBORA · Connect. Share. Compete.</small></aside></div>}
-  <CallCenter user={user} activeCall={activeCall} setActiveCall={setActiveCall}/>
+  <Suspense fallback={null}><CallCenter user={user} activeCall={activeCall} setActiveCall={setActiveCall}/></Suspense>
  </main>;
 }
