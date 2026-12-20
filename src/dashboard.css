@@ -399,3 +399,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .vy-mobile-nav{background:var(--vy-card);box-shadow:0 -1px 0 var(--vy-line)}
 }
 @media(min-width:761px){.vy-layout{padding-top:20px}}
+
+/* Messaging media and attachment polish */
+.vy-chat-bubble img,.vy-chat-bubble video{display:block;max-width:min(100%,280px);max-height:360px;object-fit:contain;border-radius:12px;margin:8px 0}
+.vy-chat-send .vy-chat-attach{flex:0 0 42px;width:42px;height:42px;background:var(--vy-soft);color:var(--vy-text)}
+.vy-chat-send .vy-chat-attach svg{width:19px;height:19px}
+.vy-profile-form label{display:grid;gap:7px}
+.vy-profile-form input,.vy-profile-form textarea{width:100%;box-sizing:border-box}
+.vy-profile-form label:focus-within{color:var(--vy-accent)}
