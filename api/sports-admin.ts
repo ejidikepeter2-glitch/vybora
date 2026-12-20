@@ -1,5 +1,6 @@
 import {FieldValue} from "firebase-admin/firestore";
 import {json,signedIn} from "../server/sports.js";
+import {adminServices} from "../server/otp.js";
 type Req={method?:string;headers?:Record<string,string|string[]|undefined>;body?:any};
 type Res={status:(n:number)=>Res;json:(v:unknown)=>void};
 async function adminContext(req:Req){
@@ -21,7 +22,7 @@ export default async function handler(req:Req,res:Res){
   const targetUserId=String(req.body?.userId||""),delta=Number(req.body?.delta),reason=String(req.body?.reason||"").trim();
   if(!targetUserId||targetUserId===uid||!Number.isSafeInteger(delta)||delta===0||Math.abs(delta)>10000||reason.length<5||reason.length>200)
    return json(res,400,{error:"Enter another user's UID, a coin adjustment from -10,000 to 10,000, and a reason of 5–200 characters."});
-  await (await import("firebase-admin/auth")).getAuth().getUser(targetUserId);
+  await adminServices().auth.getUser(targetUserId);
   const walletRef=db.collection("virtualWallets").doc(targetUserId);
   let nextBalance=0;
   await db.runTransaction(async tx=>{
