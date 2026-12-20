@@ -158,7 +158,7 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 4000
         && (request.resource.data.text.size() > 0 || ('mediaUrl' in request.resource.data))
-        && (!('mediaUrl' in request.resource.data) || (request.resource.data.mediaUrl is string && request.resource.data.mediaUrl.matches('https://ik\\\\.imagekit\\\\.io/.*') && request.resource.data.mediaType in ['image','video']))
+        && (!('mediaUrl' in request.resource.data) || (request.resource.data.mediaUrl is string && request.resource.data.mediaUrl.matches('https://ik\\.imagekit\\.io/.*') && request.resource.data.mediaType in ['image','video']))
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn()
         && (
