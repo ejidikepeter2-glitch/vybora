@@ -11,7 +11,7 @@ export default function SocialHub({section,user}:{section:string;user:User}){
  useEffect(()=>{setItems([]);setErr("");let q:any=null;
  if(section==="Explore")q=query(collection(db,"posts"),orderBy("createdAt","desc"));
  if(section==="Friends")q=query(collection(db,"friendRequests"),where("receiverId","==",user.uid));
- if(section==="Messages")q=query(collection(db,"messages"),where("members","array-contains",user.uid),orderBy("createdAt","asc"));
+ if(section==="Messages")q=query(collection(db,"messages"),where("members","array-contains",user.uid));
  if(section==="Stories")q=query(collection(db,"stories"),orderBy("createdAt","desc"));
  if(section==="Reels")q=query(collection(db,"reels"),orderBy("createdAt","desc"));
  if(section==="Groups")q=query(collection(db,"groups"),orderBy("createdAt","desc"));
@@ -42,7 +42,7 @@ export default function SocialHub({section,user}:{section:string;user:User}){
  {section==="Gaming"&&<><p>VYBORA points only. No deposits, betting, cash prizes or withdrawals.</p>{form("Enter your quiz score","Save score")}<h3>Leaderboard</h3></>}
  {section==="Admin"&&!admin&&<div className="vy-hub-item"><ShieldAlert/><b>Administrator access required</b><p>Only the owner can assign role=admin in the users/{user.uid} document.</p></div>}
  {section==="Admin"&&admin&&form("Describe a report to submit","Submit report")}
- {items.map(x=><article className="vy-hub-item" key={x.id}><b>{x.authorName||x.name||x.userName||"Community member"}</b><p>{x.text||x.caption||x.description||x.details||""}</p>{x.score!==undefined&&<b>{x.score} points</b>}</article>)}
+ {["Explore","Stories","Reels","Groups","Gaming","Admin"].includes(section)&&items.map(x=><article className="vy-hub-item" key={x.id}><b>{x.authorName||x.name||x.userName||"Community member"}</b><p>{x.text||x.caption||x.description||x.details||""}</p>{x.score!==undefined&&<b>{x.score} points</b>}</article>)}
  {err&&<p className="vy-hub-error">{err}</p>}{note&&<p className="vy-hub-notice">{note}</p>}
  </section>;
 }
