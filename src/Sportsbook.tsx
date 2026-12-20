@@ -1,7 +1,6 @@
 import {useCallback,useEffect,useMemo,useState} from "react";
 import type {User} from "firebase/auth";
 import {Activity,ArrowLeft,ArrowRight,CalendarDays,Coins,RefreshCw,Search,ShieldCheck,Trophy,Wallet as WalletIcon,X} from "lucide-react";
-import "./sportsbook.css";
 type Fixture={fixture:{id:number;date:string;status:{short:string;long:string;elapsed:number|null};venue?:{name?:string}};league:{id:number;name:string;logo?:string;country:string};teams:{home:{id:number;name:string;logo?:string};away:{id:number;name:string;logo?:string}};goals:{home:number|null;away:number|null};score?:any};
 type Market={id:string;name:string;values:{value:string;odd:number;suspended:boolean}[]};
 type SlipItem={fixtureId:number;match:string;league:string;home:string;away:string;marketId:string;marketName:string;selection:string;odds:number;isLive:boolean};
