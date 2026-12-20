@@ -2,6 +2,7 @@ export default async function handler(req:any,res:any){
   const json=(status:number,data:unknown)=>res.status(status).json(data);
   if(req.method!=="POST") return json(405,{error:"Method not allowed."});
   let stage="loading OTP service";
+  let otpRef:any=null,otpSaved=false;
   try{
     const otp=await import("../server/otp");
     const body=otp.parseBody(req),email=otp.normalizeEmail(body.email);
@@ -22,8 +23,12 @@ export default async function handler(req:any,res:any){
     if(previous.exists&&now-(previous.data()?.sentAt||0)<60000)
       return json(429,{error:"Please wait 60 seconds before requesting another code."});
     const code=otp.newOtp();
+    otpRef=ref;
+    stage="saving verification code in Firestore";
+    await ref.set({email,codeHash:otp.otpHash(email,code,pepper),sentAt:now,expiresAt:now+10*60*1000,attempts:0});
+    otpSaved=true;
     const key=process.env.RESEND_API_KEY;
-    if(!key) return json(503,{error:"Email delivery is not configured."});
+    if(!key){await ref.delete();otpSaved=false;return json(503,{error:"Email delivery is not configured."});}
     stage="sending email through Resend";
     const response=await fetch("https://api.resend.com/emails",{
       method:"POST",
@@ -38,18 +43,12 @@ export default async function handler(req:any,res:any){
     if(!response.ok){
       const detail=await response.text();
       console.error("Resend delivery failed:",response.status,detail.slice(0,300));
+      await ref.delete();otpSaved=false;
       return json(502,{error:"We couldn't send the code. Check your Resend sender/domain setup and try again.",diagnostic:process.env.VERCEL_ENV==="preview"?"Resend rejected the email (HTTP "+response.status+").":undefined});
     }
-    stage="saving OTP record in Firestore";
-    await ref.set({
-      email,
-      codeHash:otp.otpHash(email,code,pepper),
-      sentAt:now,
-      expiresAt:now+10*60*1000,
-      attempts:0
-    });
     return json(200,{message:"Verification code sent. Check your inbox and spam folder."});
   }catch(error:any){
+    if(otpSaved&&otpRef){try{await otpRef.delete();}catch(cleanupError){console.error("OTP cleanup failed",cleanupError);}}
     console.error("send-code error at",stage,error);
     return json(500,{
       error:"Unable to send a verification code right now. Please try again.",
