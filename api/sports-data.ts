@@ -29,7 +29,7 @@ export default async function handler(req:Req,res:Res){
    const id=Number(value(req.query?.fixture));
    if(!Number.isInteger(id)||id<=0)return json(res,400,{error:"A valid fixture ID is required."});
    const [fixtures,events,statistics]=await Promise.all([
-    football("fixtures?id="+id,5*60*1000),
+    football("fixtures?id="+id,60*1000),
     football("fixtures/events?fixture="+id,5*60*1000),
     football("fixtures/statistics?fixture="+id,15*60*1000)
    ]);
@@ -39,11 +39,11 @@ export default async function handler(req:Req,res:Res){
   if(action==="markets"){
    const id=Number(value(req.query?.fixture));
    if(!Number.isInteger(id)||id<=0)return json(res,400,{error:"A valid fixture ID is required."});
-   const fixtures=await football("fixtures?id="+id,5*60*1000);
+   const fixtures=await football("fixtures?id="+id,60*1000);
    if(!fixtures.length)return json(res,404,{error:"Match not found."});
    const status=String(fixtures[0]?.fixture?.status?.short||"");
    const isLive=["1H","HT","2H","ET","BT","P","LIVE"].includes(status);
-   const rows=await football((isLive?"odds/live?fixture=":"odds?fixture=")+id,isLive?2*60*1000:3*60*60*1000);
+   const rows=await football((isLive?"odds/live?fixture=":"odds?fixture=")+id,isLive?30*1000:3*60*60*1000);
    const odds=normalizeOdds(rows);
    return json(res,200,{fixtureId:id,isLive,...odds,updatedAt:Date.now(),notice:odds.markets.length?"":"No odds are currently supplied for this match."});
   }
