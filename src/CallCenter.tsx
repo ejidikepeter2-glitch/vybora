@@ -17,7 +17,15 @@ export function CallCenter({user,activeCall,setActiveCall}:{user:User;activeCall
    try{
     if(!navigator.mediaDevices?.getUserMedia)throw new Error("This browser does not support microphone or camera access. Try the latest Chrome or Safari over HTTPS.");
     const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:activeCall.kind==="video"});if(!alive){stream.getTracks().forEach(t=>t.stop());return;}localStream.current=stream;if(localVideo.current)localVideo.current.srcObject=stream;
-    const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});pcRef.current=pc;
+    let iceServers:RTCIceServer[]=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
+    try{
+     const idToken=await user.getIdToken();
+     const response=await fetch("/api/turn-ice",{headers:{Authorization:"Bearer "+idToken}});
+     const result=await response.json().catch(()=>({}));
+     if(response.ok&&Array.isArray(result.iceServers)&&result.iceServers.length)iceServers=result.iceServers as RTCIceServer[];
+     else setCallError((result.error||"TURN relay is not configured.")+" Trying a direct connection; some networks may block it.");
+    }catch{setCallError("Could not load TURN relay settings. Trying a direct connection.");}
+    const pc=new RTCPeerConnection({iceServers});pcRef.current=pc;
     stream.getTracks().forEach(t=>pc.addTrack(t,stream));
     pc.ontrack=e=>{if(remoteVideo.current)remoteVideo.current.srcObject=e.streams[0];if(remoteAudio.current)remoteAudio.current.srcObject=e.streams[0];};
     pc.onicecandidate=e=>{if(e.candidate)void addDoc(collection(db,"calls",activeCall.id,"candidates"),{from:user.uid,candidate:e.candidate.toJSON(),createdAt:serverTimestamp()}).catch(x=>setCallError(x.message));};
