@@ -5,7 +5,7 @@ import {signOut,type User} from "firebase/auth";
 import {auth,db} from "./firebase";
 import {uploadVyboraMedia} from "./imagekit";
 import SocialHub from "./SocialHub";
-import {Home,Compass,Users,MessageCircle,Gamepad2,Bell,Bookmark,UserRound,Settings,Search,Plus,Image,Smile,Send,LogOut,Sun,Moon,ChevronDown,MessageSquare,Share2,MoreHorizontal,Globe2,ShieldCheck,Menu as MenuIcon,Clapperboard,X,Camera,Grid3X3,Video,UserPlus} from "lucide-react";
+import {Home,Compass,Users,MessageCircle,Gamepad2,Bell,Bookmark,UserRound,Settings,Search,Plus,Image,Send,LogOut,Sun,Moon,ChevronDown,MessageSquare,Share2,MoreHorizontal,Globe2,ShieldCheck,Menu as MenuIcon,Clapperboard,X,Camera,Grid3X3,Video} from "lucide-react";
 import "./dashboard.css";
 type Post={id:string;authorId:string;authorName:string;text:string;mediaUrl?:string;mediaType?:"image"|"video";createdAt?:{toDate?:()=>Date}|null};
 const nav=[["Home",Home],["Explore",Compass],["Friends",Users],["Messages",MessageCircle],["Notifications",Bell],["Stories",Camera],["Reels",Clapperboard],["Groups",Users],["Gaming",Gamepad2],["Saved",Bookmark],["Profile",UserRound]] as const;
