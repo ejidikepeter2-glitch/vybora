@@ -2,13 +2,13 @@ export default async function handler(req:any,res:any){
   const json=(status:number,data:unknown)=>res.status(status).json(data);
   if(req.method!=="POST") return json(405,{error:"Method not allowed."});
   try{
-    const otp=await import("../server/otp");
+    const otp=await import("../server/otp.js");
     const body=otp.parseBody(req);
     const email=otp.normalizeEmail(body.email);
     const password=body.password;
     const name=typeof body.name==="string"?body.name.trim().slice(0,80):"";
     const code=typeof body.code==="string"?body.code.trim():"";
-    if(!otp.validEmail(email)||typeof password!=="string"||password.length<6||password.length>128||!/^\\d{6}$/.test(code))
+    if(!otp.validEmail(email)||typeof password!=="string"||password.length<6||password.length>128||!/^\d{6}$/.test(code))
       return json(400,{error:"Check your name, email, password and six-digit code."});
     const {auth,db,pepper}=otp.adminServices();
     const ref=db.collection("vybora_email_otps").doc(encodeURIComponent(email));
