@@ -6,9 +6,79 @@
     <meta name="theme-color" content="#6d4aff" />
     <meta name="description" content="VYBORA — Connect. Share. Compete." />
     <title>VYBORA — Connect. Share. Compete.</title>
+    <script>
+      (function () {
+        function show(title, detail) {
+          var root = document.getElementById('root');
+          if (!root || document.documentElement.dataset.vyboraMounted === 'true') return;
+          root.innerHTML = '';
+          var panel = document.createElement('main');
+          panel.style.cssText = 'min-height:100vh;display:grid;align-content:center;gap:12px;padding:24px;font-family:Arial,sans-serif;color:#292344;background:#f4f5fb';
+          var heading = document.createElement('h1');
+          heading.textContent = title;
+          heading.style.color = '#6654d9';
+          var message = document.createElement('p');
+          message.textContent = 'VYBORA could not start. The details below identify whether the JavaScript file is missing, blocked, or downloaded but not executed.';
+          var diagnostic = document.createElement('pre');
+          diagnostic.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:#fff;border:1px solid #ddd;border-radius:8px;font-size:12px';
+          diagnostic.textContent = typeof detail === 'string' ? detail : JSON.stringify(detail, null, 2);
+          panel.appendChild(heading);
+          panel.appendChild(message);
+          panel.appendChild(diagnostic);
+          root.appendChild(panel);
+        }
+        window.addEventListener('error', function (event) {
+          if (event.target && event.target.tagName === 'SCRIPT') {
+            show('VYBORA JavaScript failed to load', { script: event.target.src || '(unknown script)', message: event.message || '' });
+          } else if (event.message) {
+            show('VYBORA startup error', { message: event.message, file: event.filename, line: event.lineno, column: event.colno });
+          }
+        }, true);
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event.reason;
+          show('VYBORA startup promise failed', reason && (reason.stack || reason.message) || String(reason));
+        });
+        window.setTimeout(async function () {
+          if (document.documentElement.dataset.vyboraMounted === 'true') return;
+          var info = {
+            page: location.href,
+            browser: navigator.userAgent,
+            online: navigator.onLine,
+            readyState: document.readyState,
+            scripts: []
+          };
+          var scripts = Array.prototype.slice.call(document.querySelectorAll('script[type="module"]'));
+          for (var i = 0; i < scripts.length; i++) {
+            var src = scripts[i].src || scripts[i].getAttribute('src') || '(missing src)';
+            var item = { url: src };
+            try {
+              var response = await fetch(src, { cache: 'no-store' });
+              item.httpStatus = response.status;
+              item.ok = response.ok;
+              item.contentType = response.headers.get('content-type');
+              var body = await response.text();
+              item.bytes = body.length;
+              item.preview = body.slice(0, 100);
+            } catch (error) {
+              item.fetchError = error && error.message ? error.message : String(error);
+            }
+            info.scripts.push(item);
+          }
+          if (document.documentElement.dataset.vyboraMounted !== 'true') {
+            show('VYBORA startup diagnostic', info);
+          }
+        }, 12000);
+      })();
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main style="min-height:100vh;display:grid;place-content:center;padding:24px;text-align:center;font-family:Arial,sans-serif;color:#292344;background:#f4f5fb">
+        <h1 style="color:#6654d9">VYBORA</h1>
+        <p>Starting VYBORA…</p>
+        <p style="font-size:13px;color:#777">Preparing your secure sign-in…</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
