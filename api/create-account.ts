@@ -1,4 +1,4 @@
-import {adminServices,normalizeEmail,otpHash,safeEqual,validEmail,sendJson,methodPost,parseBody,FieldValue} from "./_lib/otp";
+import {adminServices,normalizeEmail,otpHash,safeEqual,validEmail,sendJson,methodPost,parseBody,FieldValue} from "../server/otp";
 
 export default async function handler(req:any,res:any){
   if(!methodPost(req)) return sendJson(res,405,{error:"Method not allowed."});
