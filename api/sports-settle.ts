@@ -35,7 +35,7 @@ export default async function handler(req:Req,res:Res){
  try{
   const {uid,db}=await signedIn(req),fixtureId=Number(req.body?.fixtureId);
   if(!Number.isInteger(fixtureId)||fixtureId<=0)return json(res,400,{error:"A valid fixture ID is required."});
-  const rows=await football("fixtures?id="+fixtureId,15000),fixture=rows[0];
+  const rows=await football("fixtures?id="+fixtureId,60*1000),fixture=rows[0];
   if(!fixture)return json(res,404,{error:"Match not found."});
   const status=String(fixture.fixture?.status?.short||"");
   if(!["FT","AET","PEN"].includes(status))return json(res,409,{error:"This match is not officially finished yet. Bets remain open."});
