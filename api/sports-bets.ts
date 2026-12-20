@@ -20,7 +20,7 @@ export default async function handler(req:Req,res:Res){
   const legs=await Promise.all(input.map(async(x:any)=>{
    const marketId=String(x.marketId||""),selection=String(x.selection||"").trim();
    if(!marketId||!selection)throw Object.assign(new Error("One selection is incomplete."),{status:400});
-   const rows=await football("fixtures?id="+Number(x.fixtureId),15000),fixture=rows[0];
+   const rows=await football("fixtures?id="+Number(x.fixtureId),60*1000),fixture=rows[0];
    if(!fixture)throw Object.assign(new Error("A selected match could not be found."),{status:404});
    const status=String(fixture.fixture?.status?.short||""),live=["1H","HT","2H","ET","BT","P","LIVE"].includes(status);
    if(!live&&new Date(fixture.fixture?.date||0).getTime()<=Date.now())throw Object.assign(new Error("A selected market is closed. Refresh the fixtures and try again."),{status:409});
