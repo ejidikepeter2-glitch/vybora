@@ -24,7 +24,7 @@ export default async function handler(req:Req,res:Res){
    if(!fixture)throw Object.assign(new Error("A selected match could not be found."),{status:404});
    const status=String(fixture.fixture?.status?.short||""),live=["1H","HT","2H","ET","BT","P","LIVE"].includes(status);
    if(!live&&new Date(fixture.fixture?.date||0).getTime()<=Date.now())throw Object.assign(new Error("A selected market is closed. Refresh the fixtures and try again."),{status:409});
-   const oddsRows=await football((live?"odds/live?fixture=":"odds?fixture=")+Number(x.fixtureId),10000);
+   const oddsRows=await football((live?"odds/live?fixture=":"odds?fixture=")+Number(x.fixtureId),live?30*1000:3*60*60*1000);
    const odds=normalizeOdds(oddsRows),market=odds.markets.find((m:any)=>String(m.id)===marketId),pick=market?.values?.find((v:any)=>v.value===selection);
    if(!pick||pick.suspended||!Number.isFinite(pick.odd)||pick.odd<=1)throw Object.assign(new Error("One of your selections has changed, closed or been suspended. Refresh the bet slip."),{status:409});
    return {fixtureId:Number(x.fixtureId),leagueId:Number(fixture.league?.id),leagueName:String(fixture.league?.name||""),homeTeam:String(fixture.teams?.home?.name||""),awayTeam:String(fixture.teams?.away?.name||""),kickoff:fixture.fixture?.date||null,marketId,marketName:market.name,selection,odds:Number(pick.odd),bookmaker:odds.bookmaker||"API-Football",isLive:live,status:"open"};
