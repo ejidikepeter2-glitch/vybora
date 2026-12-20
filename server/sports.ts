@@ -55,7 +55,7 @@ export function normalizeOdds(rows:any[]){
  const bookmakers=row?.bookmakers||[];
  const book=bookmakers[0];
  if(!book)return {bookmaker:null,markets:[]};
- const markets=(book.bets||[]).map((bet:any)=>({
+ const markets=(book.bets||[]).filter((bet:any)=>/match winner|full time result|1x2|double chance|both teams?.*score|btts|goals over\/under|over\/under|total goals|draw no bet/i.test(String(bet.name||""))).map((bet:any)=>({
   id:String(bet.id),name:String(bet.name||"Market"),
   values:(bet.values||[]).map((v:any)=>({value:String(v.value),odd:Number(v.odd),suspended:Boolean(v.suspended)})).filter((v:any)=>Number.isFinite(v.odd)&&v.odd>1)
  })).filter((m:any)=>m.values.length);
