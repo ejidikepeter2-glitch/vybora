@@ -518,3 +518,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-challenge-actions button{min-height:30px;padding:0 9px;border:0;border-radius:8px;background:var(--vy-soft);color:var(--vy-accent);font-size:10px;font-weight:800}
 .vy-challenge-actions .vy-bet-status{background:transparent}
 @media(max-width:600px){.vy-challenge-create{grid-template-columns:1fr}.vy-challenge-create>button{grid-column:auto}.vy-challenge-row{align-items:flex-start;flex-direction:column}.vy-challenge-actions{justify-content:flex-start}}
+
+
+.vy-match-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vy-team-follow{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px}
+.vy-team-follow button{min-height:34px;padding:0 11px;border:1px solid var(--vy-line);border-radius:20px;background:var(--vy-bg);color:var(--vy-accent);font-size:10px;font-weight:750}
+.vy-sports-tools>button.active{border-color:var(--vy-accent);background:var(--vy-soft);color:var(--vy-accent)}
