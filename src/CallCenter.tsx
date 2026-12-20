@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from "react";
 import type {Dispatch,SetStateAction} from "react";
-import {addDoc,collection,doc,onSnapshot,query,serverTimestamp,updateDoc,where} from "firebase/firestore";
+import {addDoc,collection,doc,getDoc,onSnapshot,query,serverTimestamp,updateDoc,where} from "firebase/firestore";
 import type {User} from "firebase/auth";
 import {db} from "./firebase";
 import {Phone,PhoneOff,Video,VideoOff,Mic,MicOff,X} from "lucide-react";
@@ -24,7 +24,7 @@ export function CallCenter({user,activeCall,setActiveCall}:{user:User;activeCall
     const candidateStop=onSnapshot(collection(db,"calls",activeCall.id,"candidates"),s=>{s.docChanges().forEach(change=>{if(change.type!=="added")return;const d=change.doc.data();if(d.from===user.uid||!d.candidate)return;const c=d.candidate as RTCIceCandidateInit;if(pc.remoteDescription)void pc.addIceCandidate(new RTCIceCandidate(c)).catch(x=>setCallError(x.message));else pending.current.push(c);});});
     const callStop=onSnapshot(doc(db,"calls",activeCall.id),async snap=>{
      if(!alive||!snap.exists())return;const d=snap.data();
-     if(["ended","declined","failed"].includes(d.status)){setActiveCall(null);await stop();return;}
+     if(["ended","declined","failed","missed"].includes(d.status)){setActiveCall(null);await stop();return;}
      try{
       if(activeCall.callerId===user.uid){
        if(d.answer&&pc.signalingState!=="stable"&&!pc.remoteDescription){await pc.setRemoteDescription(new RTCSessionDescription(d.answer));for(const c of pending.current.splice(0))await pc.addIceCandidate(new RTCIceCandidate(c));}
@@ -39,8 +39,9 @@ export function CallCenter({user,activeCall,setActiveCall}:{user:User;activeCall
   void boot().then(v=>{if(typeof v==="function")unsubscribe=v;});
   return()=>{alive=false;unsubscribe?.();void stop();};
  },[activeCall?.id,user.uid]);
+ useEffect(()=>{if(!activeCall||activeCall.callerId!==user.uid)return;const timer=window.setTimeout(()=>{void getDoc(doc(db,"calls",activeCall.id)).then(s=>{if(s.exists()&&s.data().status==="ringing"){return updateDoc(doc(db,"calls",activeCall.id),{status:"missed"}).then(()=>setActiveCall(null));}}).catch(e=>setCallError(e.message));},45000);return()=>window.clearTimeout(timer);},[activeCall?.id,user.uid]);
  async function accept(){if(!incoming)return;const call=incoming;setIncoming(null);setActiveCall(call);await updateDoc(doc(db,"calls",call.id),{status:"accepted"}).catch(e=>setCallError(e.message));}
- async function decline(){if(!incoming)return;await updateDoc(doc(db,"calls",incoming.id),{status:"declined"}).catch(e=>setCallError(e.message));setIncoming(null);}
+ async function decline(){if(!incoming)return;const call=incoming;await updateDoc(doc(db,"calls",call.id),{status:"declined"}).catch(e=>setCallError(e.message));await addDoc(collection(db,"notifications"),{receiverId:call.callerId,actorId:user.uid,actorName:user.displayName||user.email||"VYBORA member",type:"call",title:"Call declined",body:(user.displayName||"Your contact")+" declined your call.",link:"Messages",read:false,createdAt:serverTimestamp()}).catch(e=>setCallError(e.message));setIncoming(null);}
  async function hangup(){if(!activeCall)return;await updateDoc(doc(db,"calls",activeCall.id),{status:"ended",endedAt:serverTimestamp()}).catch(e=>setCallError(e.message));setActiveCall(null);}
  function toggleMute(){const next=!muted;setMuted(next);localStream.current?.getAudioTracks().forEach(t=>t.enabled=!next);}
  function toggleCamera(){const next=!cameraOff;setCameraOff(next);localStream.current?.getVideoTracks().forEach(t=>t.enabled=!next);}
