@@ -1,13 +1,13 @@
-import {adminServices,normalizeEmail,otpHash,newOtp,validEmail,sendJson,methodPost,parseBody,FieldValue} from "./_lib/otp";
+import {adminServices,normalizeEmail,otpHash,newOtp,validEmail,sendJson,methodPost,parseBody} from "./_lib/otp";
 
 export default async function handler(req:any,res:any){
   if(!methodPost(req)) return sendJson(res,405,{error:"Method not allowed."});
   try{
     const body=parseBody(req),email=normalizeEmail(body.email);
     if(!validEmail(email)) return sendJson(res,400,{error:"Enter a valid email address."});
-    const {db,pepper}=adminServices();
-    const existing=await db.collection("users").where("email","==",email).limit(1).get();
-    if(!existing.empty) return sendJson(res,409,{error:"An account with this email already exists. Please sign in."});
+    const {auth,db,pepper}=adminServices();
+    try{await auth.getUserByEmail(email);return sendJson(res,409,{error:"An account with this email already exists. Please sign in."});}
+    catch(error:any){if(error?.code!=="auth/user-not-found") throw error;}
     const ref=db.collection("vybora_email_otps").doc(encodeURIComponent(email));
     const previous=await ref.get();
     const now=Date.now();
