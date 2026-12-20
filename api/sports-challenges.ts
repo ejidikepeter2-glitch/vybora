@@ -14,7 +14,8 @@ export default async function handler(req:Req,res:Res){
    const friendIds=friendDocs.docs.map(d=>(d.data().members||[]).find((x:string)=>x!==uid)).filter(Boolean);
    const profiles=await Promise.all(friendIds.map((id:string)=>db.collection("profiles").doc(id).get()));
    const friends=profiles.filter(p=>p.exists).map(p=>({userId:p.id,displayName:p.data()?.displayName||"VYBORA member"}));
-   const list=challenges.docs.map(d=>({id:d.id,...d.data()})).sort((a:any,b:any)=>(b.createdAt?._seconds||0)-(a.createdAt?._seconds||0));
+   const names=new Map(friends.map((f:any)=>[f.userId,f.displayName]));
+   const list=challenges.docs.map(d=>{const x=d.data();return {id:d.id,...x,challengerName:x.challengerId===uid?"You":names.get(x.challengerId)||"Friend",opponentName:x.opponentId===uid?"You":names.get(x.opponentId)||"Friend"};}).sort((a:any,b:any)=>(b.createdAt?._seconds||0)-(a.createdAt?._seconds||0));
    return json(res,200,{challenges:list,friends});
   }
   if(req.method!=="POST")return json(res,405,{error:"Method not allowed."});
