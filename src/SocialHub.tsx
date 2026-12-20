@@ -3,7 +3,7 @@ import type {FormEvent} from "react";
 import {addDoc,collection,deleteDoc,doc,getDoc,onSnapshot,orderBy,query,serverTimestamp,setDoc,where} from "firebase/firestore";
 import type {User} from "firebase/auth";
 import {db} from "./firebase";
-import {Send,UserPlus,Check,Save,ShieldAlert,UsersRound,Gamepad2} from "lucide-react";
+import {Send,UserPlus,Check,Save,ShieldAlert} from "lucide-react";
 type Item={id:string;[k:string]:any};
 const name=(u:User)=>u.displayName||u.email?.split("@")[0]||"VYBORA member";
 export default function SocialHub({section,user}:{section:string;user:User}){
