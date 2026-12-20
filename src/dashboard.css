@@ -506,3 +506,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .vy-market>div{grid-template-columns:repeat(2,minmax(0,1fr))}
  .vy-sports-tools>button{padding:0 10px}
 }
+
+
+.vy-challenge-create{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding:14px;margin:12px 0 20px;border:1px solid var(--vy-line);border-radius:13px;background:var(--vy-bg)}
+.vy-challenge-create label{display:grid;gap:6px;font-size:11px;font-weight:750}
+.vy-challenge-create input,.vy-challenge-create select{width:100%;min-width:0;height:42px;padding:0 10px;border:1px solid var(--vy-line);border-radius:9px;background:var(--vy-card);color:var(--vy-text);font-size:14px}
+.vy-challenge-create>button{grid-column:1/-1;min-height:44px;border:0;border-radius:10px;background:var(--vy-accent);color:white;font-weight:800}
+.vy-challenge-create>button:disabled{opacity:.5}
+.vy-challenges>p{font-size:11px;color:var(--vy-muted);line-height:1.5}
+.vy-challenge-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+.vy-challenge-actions button{min-height:30px;padding:0 9px;border:0;border-radius:8px;background:var(--vy-soft);color:var(--vy-accent);font-size:10px;font-weight:800}
+.vy-challenge-actions .vy-bet-status{background:transparent}
+@media(max-width:600px){.vy-challenge-create{grid-template-columns:1fr}.vy-challenge-create>button{grid-column:auto}.vy-challenge-row{align-items:flex-start;flex-direction:column}.vy-challenge-actions{justify-content:flex-start}}
