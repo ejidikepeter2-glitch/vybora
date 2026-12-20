@@ -1,34 +1,52 @@
-import {adminServices,normalizeEmail,otpHash,newOtp,validEmail,sendJson,methodPost,parseBody} from "../server/otp";
-
 export default async function handler(req:any,res:any){
-  if(!methodPost(req)) return sendJson(res,405,{error:"Method not allowed."});
+  const json=(status:number,data:unknown)=>res.status(status).json(data);
+  if(req.method!=="POST") return json(405,{error:"Method not allowed."});
   try{
-    const body=parseBody(req),email=normalizeEmail(body.email);
-    if(!validEmail(email)) return sendJson(res,400,{error:"Enter a valid email address."});
-    const {auth,db,pepper}=adminServices();
-    try{await auth.getUserByEmail(email);return sendJson(res,409,{error:"An account with this email already exists. Please sign in."});}
-    catch(error:any){if(error?.code!=="auth/user-not-found") throw error;}
+    // Load server-only dependencies inside the handler so initialization errors
+    // are caught and returned as JSON instead of a Vercel invocation crash.
+    const otp=await import("../server/otp");
+    const body=otp.parseBody(req),email=otp.normalizeEmail(body.email);
+    if(!otp.validEmail(email)) return json(400,{error:"Enter a valid email address."});
+    const {auth,db,pepper}=otp.adminServices();
+    try{
+      await auth.getUserByEmail(email);
+      return json(409,{error:"An account with this email already exists. Please sign in."});
+    }catch(error:any){
+      if(error?.code!=="auth/user-not-found") throw error;
+    }
     const ref=db.collection("vybora_email_otps").doc(encodeURIComponent(email));
     const previous=await ref.get();
     const now=Date.now();
     if(previous.exists&&now-(previous.data()?.sentAt||0)<60000)
-      return sendJson(res,429,{error:"Please wait 60 seconds before requesting another code."});
-    const code=newOtp();
+      return json(429,{error:"Please wait 60 seconds before requesting another code."});
+    const code=otp.newOtp();
     const key=process.env.RESEND_API_KEY;
-    if(!key) return sendJson(res,503,{error:"Email delivery is not configured."});
+    if(!key) return json(503,{error:"Email delivery is not configured."});
     const response=await fetch("https://api.resend.com/emails",{
-      method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
-      body:JSON.stringify({from:"VYBORA <onboarding@resend.dev>",to:[email],subject:"Your VYBORA verification code",html:`<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:28px;color:#172033"><h1 style="color:#6654d9">VYBORA</h1><h2>Verify your email</h2><p>Use this six-digit code to finish creating your account:</p><div style="font-size:32px;font-weight:700;letter-spacing:9px;padding:18px;background:#f3f1ff;border-radius:12px;text-align:center">${code}</div><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p></div>`})
+      method:"POST",
+      headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
+      body:JSON.stringify({
+        from:"VYBORA <onboarding@resend.dev>",
+        to:[email],
+        subject:"Your VYBORA verification code",
+        html:`<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:28px;color:#172033"><h1 style="color:#6654d9">VYBORA</h1><h2>Verify your email</h2><p>Use this six-digit code to finish creating your account:</p><div style="font-size:32px;font-weight:700;letter-spacing:9px;padding:18px;background:#f3f1ff;border-radius:12px;text-align:center">${code}</div><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p></div>`
+      })
     });
     if(!response.ok){
       const detail=await response.text();
       console.error("Resend delivery failed:",response.status,detail.slice(0,300));
-      return sendJson(res,502,{error:"We couldn't send the code. Check your Resend sender/domain setup and try again."});
+      return json(502,{error:"We couldn't send the code. Check your Resend sender/domain setup and try again."});
     }
-    await ref.set({email,codeHash:otpHash(email,code,pepper),sentAt:now,expiresAt:now+10*60*1000,attempts:0});
-    return sendJson(res,200,{message:"Verification code sent. Check your inbox and spam folder."});
+    await ref.set({
+      email,
+      codeHash:otp.otpHash(email,code,pepper),
+      sentAt:now,
+      expiresAt:now+10*60*1000,
+      attempts:0
+    });
+    return json(200,{message:"Verification code sent. Check your inbox and spam folder."});
   }catch(error){
     console.error("send-code error",error);
-    return sendJson(res,500,{error:"Unable to send a verification code right now."});
+    return json(500,{error:"Unable to send a verification code right now. Please try again."});
   }
 }
