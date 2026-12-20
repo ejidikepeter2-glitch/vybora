@@ -1,12 +1,12 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {FormEvent} from "react";
-import {addDoc,collection,deleteDoc,doc,getDoc,getDocs,limit,onSnapshot,orderBy,query,serverTimestamp,setDoc,updateDoc,where} from "firebase/firestore";
+import {addDoc,collection,deleteDoc,doc,getDoc,limit,onSnapshot,orderBy,query,serverTimestamp,setDoc,updateDoc,where} from "firebase/firestore";
 import type {User} from "firebase/auth";
 import {db} from "./firebase";
 import {uploadVyboraMedia} from "./imagekit";
-import {Send,UserPlus,Check,Save,ShieldAlert,Image as ImageIcon,Video,Users,MessageCircle,Compass,Camera,Clapperboard,Gamepad2,Bell,Bookmark,Settings,ShieldCheck,Plus,Clock3,Search,UserCheck,Phone,Video as VideoIcon,CheckCheck,Trash2,Play,RotateCcw} from "lucide-react";
+import {Send,UserPlus,Check,Save,ShieldAlert,Image as ImageIcon,Video,Users,MessageCircle,Compass,Camera,Clapperboard,Gamepad2,Bell,Bookmark,Settings,ShieldCheck,Plus,Clock3,Search,UserCheck,Phone,Video as VideoIcon,CheckCheck,Trash2,RotateCcw} from "lucide-react";
 type Item={id:string;[k:string]:any};
-type PublicProfile={id:string;userId:string;displayName:string;bio?:string;location?:string};
+type PublicProfile={id:string;userId:string;displayName:string;bio?:string;location?:string;[k:string]:any};
 const display=(u:User)=>u.displayName||u.email?.split("@")[0]||"VYBORA member";
 const stamp=(v:any)=>v?.toMillis?.()||0;
 const shuffle=(a:number[])=>[...a].sort(()=>Math.random()-.5);
@@ -17,7 +17,7 @@ export default function SocialHub({section,user,onCall}:{section:string;user:Use
  const fileRef=useRef<HTMLInputElement>(null);
  const playerCards=useMemo(()=>cards.map((v,i)=>({id:i,value:v})),[cards]);
  useEffect(()=>{setItems([]);setErr("");let stops:(()=>void)[]=[];
-  const listen=(q:any,cb:(v:Item[])=>void)=>stops.push(onSnapshot(q,s=>cb(s.docs.map((d:any)=>({id:d.id,...d.data()}))),(e:any)=>setErr(e.code==="permission-denied"?"Firestore rules need the VYBORA social feature permissions.":e.message)));
+  const listen=<T extends Item>(q:any,cb:(v:T[])=>void)=>stops.push(onSnapshot(q,s=>cb(s.docs.map((d:any)=>({id:d.id,...d.data()} as T))),(e:any)=>setErr(e.code==="permission-denied"?"Firestore rules need the VYBORA social feature permissions.":e.message)));
   if(section==="Explore")listen(query(collection(db,"posts"),orderBy("createdAt","desc"),limit(60)),setItems);
   if(section==="Friends"){
    listen(query(collection(db,"friendRequests"),where("receiverId","==",user.uid)),setRequests);
@@ -46,7 +46,6 @@ export default function SocialHub({section,user,onCall}:{section:string;user:Use
  async function sendMessage(e:FormEvent){e.preventDefault();if(!peer||!chatText.trim())return;const body=chatText.trim();setBusy(true);setErr("");try{await addDoc(collection(db,"messages"),{senderId:user.uid,senderName:display(user),recipientId:peer.id,recipientName:peer.displayName,members:[user.uid,peer.id],text:body,createdAt:serverTimestamp(),read:false});await notify(peer.id,"message","New message",body.slice(0,100),"Messages");setChatText("");}catch(e){setErr(e instanceof Error?e.message:"Could not send message.");}finally{setBusy(false);}}
  async function saveProfile(e:FormEvent){e.preventDefault();await act(()=>setDoc(doc(db,"profiles",user.uid),{...profile,userId:user.uid,updatedAt:serverTimestamp()},{merge:true}));}
  const mediaPicker=(accept:string)=><div className="vy-hub-media-picker"><input ref={fileRef} type="file" accept={accept} hidden onChange={e=>setFile(e.target.files?.[0]||null)}/><button type="button" onClick={()=>fileRef.current?.click()}><ImageIcon/> Choose media</button>{file&&<span>{file.name}</span>}</div>;
- const simpleForm=(placeholder:string,label:string)=><form className="vy-hub-form" onSubmit={submit}><input value={text} onChange={e=>setText(e.target.value)} placeholder={placeholder}/><button disabled={busy||!text.trim()}><Plus/> {label}</button></form>;
  async function submit(e:FormEvent){e.preventDefault();const v=text.trim();
   if(section==="Stories"){if(!v&&!file)return;return act(async()=>{let media:any=null;if(file){const up=await uploadVyboraMedia(file,user);media={mediaUrl:up.url,mediaType:up.fileType==="image"?"image":"video"};}await addDoc(collection(db,"stories"),{authorId:user.uid,authorName:display(user),text:v,createdAt:serverTimestamp(),expiresAt:Date.now()+86400000,...media});});}
   if(section==="Reels"){if(!file)return setErr("Choose a video to publish a Reel.");return act(async()=>{const up=await uploadVyboraMedia(file,user);await addDoc(collection(db,"reels"),{authorId:user.uid,authorName:display(user),caption:v,mediaUrl:up.url,mediaType:up.fileType,createdAt:serverTimestamp()});});}
