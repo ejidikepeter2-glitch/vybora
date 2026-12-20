@@ -337,3 +337,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-call-window>footer button.decline{width:auto;padding:0 20px;color:white}
 .vy-call-error{position:fixed;z-index:310;bottom:20px;left:50%;transform:translateX(-50%);max-width:min(500px,92vw);padding:12px 15px;border-radius:12px;background:#8b2538;color:white;font-size:12px;display:flex;gap:12px;align-items:center}
 .vy-call-error button{border:0;background:#fff2;color:white;border-radius:8px;padding:6px 9px}
+
+.vy-notification-trigger{position:relative}
+.vy-notification-trigger i{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border:2px solid var(--vy-card);border-radius:20px;background:#df3f58;color:white;font-size:9px;font-style:normal;font-weight:850;line-height:1}
