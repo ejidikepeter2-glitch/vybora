@@ -340,3 +340,62 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
 .vy-notification-trigger{position:relative}
 .vy-notification-trigger i{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border:2px solid var(--vy-card);border-radius:20px;background:#df3f58;color:white;font-size:9px;font-style:normal;font-weight:850;line-height:1}
+
+
+/* Instagram-inspired navigation refresh */
+.vy-top-tabs{display:none!important}
+.vy-top{height:68px;padding-left:max(24px,calc((100vw - 1440px)/2));padding-right:max(24px,calc((100vw - 1440px)/2));gap:26px}
+.vy-brand{font-size:21px;letter-spacing:-.7px;gap:9px}
+.vy-brand span{width:34px;height:34px;border-radius:11px;font-size:20px;box-shadow:none}
+.vy-search{height:40px;border:0;border-radius:10px;background:var(--vy-bg);max-width:330px}
+.vy-top-actions{gap:9px}
+.vy-icon,.vy-profile{width:42px;height:42px;border:0;border-radius:50%;background:transparent}
+.vy-icon:hover,.vy-profile:hover{background:var(--vy-bg);transform:none}
+.vy-menu{border:1px solid var(--vy-line);border-radius:16px;box-shadow:0 12px 40px #0002;padding:8px;min-width:240px}
+.vy-menu>button{border-radius:10px;padding:12px}
+.vy-menu>button:hover{background:var(--vy-bg)}
+.vy-layout{padding-top:18px}
+.vy-left{border-right:1px solid var(--vy-line);padding-right:16px}
+.vy-left nav button{min-height:48px;border-radius:10px;font-size:14px;font-weight:500}
+.vy-left nav button svg{width:23px;height:23px}
+.vy-left nav button.selected{background:var(--vy-soft);color:var(--vy-accent);font-weight:750}
+.vy-drawer-backdrop{background:#0007;backdrop-filter:blur(3px)}
+.vy-drawer{width:min(390px,88vw);height:100%;max-height:100dvh;border-radius:0 18px 18px 0;border:0;border-right:1px solid var(--vy-line);box-shadow:18px 0 55px #0002;padding:24px 20px;gap:0}
+.vy-drawer-head{padding:0 2px 20px;border-bottom:1px solid var(--vy-line)}
+.vy-drawer-head>div b{font-size:23px;font-weight:750;letter-spacing:-.6px}
+.vy-drawer-head>div small{font-size:10px;letter-spacing:1.6px}
+.vy-drawer-head button{background:var(--vy-bg);border-radius:50%}
+.vy-drawer-profile{margin:18px 0 12px;padding:12px 4px;border:0;border-radius:12px;background:transparent}
+.vy-drawer-profile:hover{background:var(--vy-bg)}
+.vy-drawer-profile .vy-avatar{width:48px;height:48px}
+.vy-drawer-profile>span:nth-child(2) b{font-size:14px}
+.vy-drawer-profile>svg{transform:rotate(-90deg);color:var(--vy-muted)}
+.vy-drawer-grid{grid-template-columns:1fr;gap:2px;margin:6px 0 18px}
+.vy-drawer-grid button{min-height:48px;display:flex;align-items:center;justify-content:flex-start;gap:14px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-size:14px;font-weight:550}
+.vy-drawer-grid button:hover{background:var(--vy-bg)}
+.vy-drawer-grid button svg{width:22px;height:22px;color:var(--vy-text)}
+.vy-drawer-section{padding-top:16px;gap:2px}
+.vy-drawer-section>b{padding:0 12px 8px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--vy-muted)}
+.vy-drawer-section button{min-height:48px;padding:0 12px;border-radius:10px;font-size:14px}
+.vy-drawer-section button:hover{background:var(--vy-bg)}
+.vy-drawer-section svg{width:21px;color:var(--vy-text)}
+.vy-drawer-foot{margin-top:auto;padding:20px 12px 4px;border-top:1px solid var(--vy-line);letter-spacing:.2px}
+@media(max-width:760px){
+ .vy-app{padding-top:58px}
+ .vy-top{height:58px;padding:0 max(12px,env(safe-area-inset-left));}
+ .vy-top-inner{height:58px;padding:0;gap:8px}
+ .vy-brand{font-size:20px;letter-spacing:-.7px;gap:8px}
+ .vy-brand span{width:30px;height:30px;border-radius:9px;font-size:18px}
+ .vy-search{display:none}
+ .vy-top-actions{margin-left:auto;gap:6px}
+ .vy-top-actions .vy-icon:first-child,.vy-top-actions .vy-profile{display:grid}
+ .vy-top-actions .vy-profile{display:none}
+ .vy-icon,.vy-menu-trigger{width:40px;height:40px;border:0;border-radius:50%;background:transparent}
+ .vy-top-actions .vy-icon:first-child{display:grid}
+ .vy-top-actions .vy-icon:hover,.vy-menu-trigger:hover{background:var(--vy-bg)}
+ .vy-layout{padding-top:10px}
+ .vy-drawer{width:min(390px,88vw);padding:20px 18px max(18px,env(safe-area-inset-bottom))}
+ .vy-drawer-grid{grid-template-columns:1fr}
+ .vy-mobile-nav{background:var(--vy-card);box-shadow:0 -1px 0 var(--vy-line)}
+}
+@media(min-width:761px){.vy-layout{padding-top:20px}}
