@@ -6,13 +6,52 @@
     <meta name="theme-color" content="#6d4aff" />
     <meta name="description" content="VYBORA — Connect. Share. Compete." />
     <title>VYBORA — Connect. Share. Compete.</title>
+    <script>
+      (function () {
+        function show(title, detail) {
+          var root = document.getElementById('root');
+          if (!root || document.documentElement.dataset.vyboraMounted === 'true') return;
+          root.innerHTML = '';
+          var panel = document.createElement('main');
+          panel.style.cssText = 'min-height:100vh;display:grid;align-content:center;gap:12px;padding:24px;font-family:Arial,sans-serif;color:#292344;background:#f4f5fb';
+          var heading = document.createElement('h1');
+          heading.textContent = title;
+          heading.style.color = '#6654d9';
+          var message = document.createElement('p');
+          message.textContent = 'The VYBORA page could not finish starting. This diagnostic helps identify whether the app script failed to load or crashed.';
+          var diagnostic = document.createElement('pre');
+          diagnostic.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:#fff;border:1px solid #ddd;border-radius:8px;font-size:12px';
+          diagnostic.textContent = String(detail || 'No browser error details were provided.');
+          panel.appendChild(heading);
+          panel.appendChild(message);
+          panel.appendChild(diagnostic);
+          root.appendChild(panel);
+        }
+        window.addEventListener('error', function (event) {
+          if (event.target && event.target.tagName === 'SCRIPT') {
+            show('VYBORA JavaScript failed to load', event.target.src || 'The app script could not be downloaded.');
+          } else if (event.message) {
+            show('VYBORA startup error', event.message + (event.filename ? '\\n' + event.filename + ':' + event.lineno : ''));
+          }
+        }, true);
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event.reason;
+          show('VYBORA startup promise failed', reason && (reason.stack || reason.message) || reason);
+        });
+        window.setTimeout(function () {
+          if (document.documentElement.dataset.vyboraMounted !== 'true') {
+            show('VYBORA app did not mount', 'The browser loaded the page but React did not mount within 12 seconds. Check whether the JavaScript asset request is blocked or returning an error.');
+          }
+        }, 12000);
+      })();
+    </script>
   </head>
   <body>
     <div id="root">
       <main style="min-height:100vh;display:grid;place-content:center;padding:24px;text-align:center;font-family:Arial,sans-serif;color:#292344;background:#f4f5fb">
         <h1 style="color:#6654d9">VYBORA</h1>
         <p>Starting VYBORA…</p>
-        <p style="font-size:13px;color:#777">If this message stays on screen, the app startup script did not finish loading.</p>
+        <p style="font-size:13px;color:#777">Preparing your secure sign-in…</p>
       </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>
