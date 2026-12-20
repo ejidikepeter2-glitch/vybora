@@ -1,0 +1,50 @@
+import {useEffect,useRef,useState} from "react";
+import type {Dispatch,SetStateAction} from "react";
+import {addDoc,collection,doc,onSnapshot,query,serverTimestamp,updateDoc,where} from "firebase/firestore";
+import type {User} from "firebase/auth";
+import {db} from "./firebase";
+import {Phone,PhoneOff,Video,VideoOff,Mic,MicOff,X} from "lucide-react";
+export type ActiveCall={id:string;callerId:string;calleeId:string;callerName:string;calleeName:string;kind:"audio"|"video";status:string};
+export function CallCenter({user,activeCall,setActiveCall}:{user:User;activeCall:ActiveCall|null;setActiveCall:Dispatch<SetStateAction<ActiveCall|null>>}){
+ const [incoming,setIncoming]=useState<ActiveCall|null>(null),[callError,setCallError]=useState(""),[muted,setMuted]=useState(false),[cameraOff,setCameraOff]=useState(false);
+ const localVideo=useRef<HTMLVideoElement>(null),remoteVideo=useRef<HTMLVideoElement>(null),pcRef=useRef<RTCPeerConnection|null>(null),localStream=useRef<MediaStream|null>(null),pending=useRef<RTCIceCandidateInit[]>([]),offerStarted=useRef(false),answerStarted=useRef(false);
+ useEffect(()=>onSnapshot(query(collection(db,"calls"),where("calleeId","==",user.uid),where("status","==","ringing")),s=>{const d=s.docs.find(x=>x.id!==activeCall?.id);if(d){const v=d.data();setIncoming({id:d.id,...v} as ActiveCall);}else setIncoming(null);},e=>setCallError(e.message)),[user.uid,activeCall?.id]);
+ useEffect(()=>{
+  if(!activeCall)return;
+  let alive=true;offerStarted.current=false;answerStarted.current=false;pending.current=[];setCallError("");
+  const stop=async()=>{alive=false;pcRef.current?.close();pcRef.current=null;localStream.current?.getTracks().forEach(t=>t.stop());localStream.current=null;if(localVideo.current)localVideo.current.srcObject=null;if(remoteVideo.current)remoteVideo.current.srcObject=null;};
+  const boot=async()=>{
+   try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error("This browser does not support microphone or camera access. Try the latest Chrome or Safari over HTTPS.");
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:activeCall.kind==="video"});if(!alive){stream.getTracks().forEach(t=>t.stop());return;}localStream.current=stream;if(localVideo.current)localVideo.current.srcObject=stream;
+    const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});pcRef.current=pc;
+    stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+    pc.ontrack=e=>{if(remoteVideo.current)remoteVideo.current.srcObject=e.streams[0];};
+    pc.onicecandidate=e=>{if(e.candidate)void addDoc(collection(db,"calls",activeCall.id,"candidates"),{from:user.uid,candidate:e.candidate.toJSON(),createdAt:serverTimestamp()}).catch(x=>setCallError(x.message));};
+    const candidateStop=onSnapshot(collection(db,"calls",activeCall.id,"candidates"),s=>{s.docChanges().forEach(change=>{if(change.type!=="added")return;const d=change.doc.data();if(d.from===user.uid||!d.candidate)return;const c=d.candidate as RTCIceCandidateInit;if(pc.remoteDescription)void pc.addIceCandidate(new RTCIceCandidate(c)).catch(x=>setCallError(x.message));else pending.current.push(c);});});
+    const callStop=onSnapshot(doc(db,"calls",activeCall.id),async snap=>{
+     if(!alive||!snap.exists())return;const d=snap.data();
+     if(["ended","declined","failed"].includes(d.status)){setActiveCall(null);await stop();return;}
+     try{
+      if(activeCall.callerId===user.uid){
+       if(d.answer&&pc.signalingState!=="stable"&&!pc.remoteDescription){await pc.setRemoteDescription(new RTCSessionDescription(d.answer));for(const c of pending.current.splice(0))await pc.addIceCandidate(new RTCIceCandidate(c));}
+       if(!offerStarted.current){offerStarted.current=true;const offer=await pc.createOffer();await pc.setLocalDescription(offer);await updateDoc(doc(db,"calls",activeCall.id),{offer:{type:offer.type,sdp:offer.sdp}});}
+      }else if(d.offer&&!answerStarted.current){answerStarted.current=true;await pc.setRemoteDescription(new RTCSessionDescription(d.offer));for(const c of pending.current.splice(0))await pc.addIceCandidate(new RTCIceCandidate(c));const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await updateDoc(doc(db,"calls",activeCall.id),{answer:{type:answer.type,sdp:answer.sdp}});}
+     }catch(x){setCallError(x instanceof Error?x.message:"Could not establish the call.");}
+    },e=>setCallError(e.message));
+    return()=>{candidateStop();callStop();};
+   }catch(e){setCallError(e instanceof Error?e.message:"Could not access the microphone or camera.");await updateDoc(doc(db,"calls",activeCall.id),{status:"failed"}).catch(()=>{});}
+  };
+  let unsubscribe:(()=>void)|undefined;
+  void boot().then(v=>{if(typeof v==="function")unsubscribe=v;});
+  return()=>{alive=false;unsubscribe?.();void stop();};
+ },[activeCall?.id,user.uid]);
+ async function accept(){if(!incoming)return;const call=incoming;setIncoming(null);setActiveCall(call);await updateDoc(doc(db,"calls",call.id),{status:"accepted"}).catch(e=>setCallError(e.message));}
+ async function decline(){if(!incoming)return;await updateDoc(doc(db,"calls",incoming.id),{status:"declined"}).catch(e=>setCallError(e.message));setIncoming(null);}
+ async function hangup(){if(!activeCall)return;await updateDoc(doc(db,"calls",activeCall.id),{status:"ended",endedAt:serverTimestamp()}).catch(e=>setCallError(e.message));setActiveCall(null);}
+ function toggleMute(){const next=!muted;setMuted(next);localStream.current?.getAudioTracks().forEach(t=>t.enabled=!next);}
+ function toggleCamera(){const next=!cameraOff;setCameraOff(next);localStream.current?.getVideoTracks().forEach(t=>t.enabled=!next);}
+ return <>{incoming&&<div className="vy-call-backdrop"><section className="vy-call-card"><span className="vy-avatar">{(incoming.callerName||"V").slice(0,1).toUpperCase()}</span><small>INCOMING {incoming.kind.toUpperCase()} CALL</small><h3>{incoming.callerName||"VYBORA member"}</h3><div className="vy-call-actions"><button className="accept" onClick={accept}><Phone/> Accept</button><button className="decline" onClick={decline}><PhoneOff/> Decline</button></div></section></div>}
+ {activeCall&&<div className="vy-call-backdrop"><section className="vy-call-window"><header><div><b>{activeCall.callerId===user.uid?activeCall.calleeName:activeCall.callerName}</b><small>{callError||"Connecting securely peer-to-peer…"}</small></div><button onClick={hangup} aria-label="Close call"><X/></button></header><div className="vy-call-video">{activeCall.kind==="video"?<><video ref={remoteVideo} autoPlay playsInline/><video className="local" ref={localVideo} autoPlay muted playsInline/></>:<div className="vy-audio-call"><Phone/><b>{activeCall.callerId===user.uid?activeCall.calleeName:activeCall.callerName}</b><small>Voice call</small></div>}</div><footer><button onClick={toggleMute}>{muted?<MicOff/>:<Mic/>}</button>{activeCall.kind==="video"&&<button onClick={toggleCamera}>{cameraOff?<VideoOff/>:<Video/>}</button>}<button className="decline" onClick={hangup}><PhoneOff/> End call</button></footer></section></div>}
+ {callError&&!activeCall&&!incoming&&<div className="vy-call-error" role="status">{callError}<button onClick={()=>setCallError("")}>Dismiss</button></div>}</>;
+}
