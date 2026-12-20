@@ -2,11 +2,57 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
+    function validPostMedia(data) {
+      return !('mediaUrl' in data)
+        || (data.mediaUrl is string
+          && data.mediaUrl.size() <= 2048
+          && data.mediaUrl.matches('https://ik\\.imagekit\\.io/.*')
+          && data.mediaType in ['image', 'video']);
+    }
+
     match /posts/{postId} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.authorId == request.auth.uid && request.resource.data.authorName is string && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 5000 && request.resource.data.createdAt == request.time && request.resource.data.visibility == 'public';
-      allow update, delete: if signedIn() && resource.data.authorId == request.auth.uid;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll([
+          'authorId','authorName','authorEmail','text','createdAt','visibility'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'authorId','authorName','authorEmail','text','mediaUrl','mediaType',
+          'createdAt','visibility'
+        ])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.authorEmail == request.auth.token.email
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 80
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 5000
+        && (request.resource.data.text.size() > 0 || ('mediaUrl' in request.resource.data))
+        && validPostMedia(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.visibility == 'public';
+
+      allow update: if signedIn()
+        && resource.data.authorId == request.auth.uid
+        && request.resource.data.authorId == resource.data.authorId
+        && request.resource.data.authorEmail == resource.data.authorEmail
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.visibility == resource.data.visibility
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['text', 'authorName'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 5000
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 80;
+
+      allow delete: if signedIn()
+        && resource.data.authorId == request.auth.uid;
     }
-    match /{document=**} { allow read, write: if false; }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
 }
