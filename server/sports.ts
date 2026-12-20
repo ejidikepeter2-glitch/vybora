@@ -1,5 +1,6 @@
 import {adminServices} from "./otp.js";
 import {FieldValue} from "firebase-admin/firestore";
+import {createHash} from "node:crypto";
 
 type RequestLike={headers?:Record<string,string|string[]|undefined>};
 type ApiResponse={response?:any[];errors?:any;results?:number};
@@ -29,12 +30,22 @@ export async function football(path:string,ttlMs=30000){
  const url="https://v3.football.api-sports.io/"+path.replace(/^\//,"");
  const cached=cache.get(url);
  if(cached&&cached.expires>Date.now())return cached.value;
+ const {db}=adminServices();
+ const cacheRef=db.collection("sportsApiCache").doc(createHash("sha256").update(url).digest("hex"));
+ const stored=await cacheRef.get();
+ if(stored.exists&&Number(stored.data()?.expiresAt||0)>Date.now()){
+  const value=stored.data()?.value||[];
+  cache.set(url,{expires:Number(stored.data()?.expiresAt),value});
+  return value;
+ }
  const response=await fetch(url,{headers:{"x-apisports-key":key}});
  if(!response.ok)throw Object.assign(new Error("Football data provider returned HTTP "+response.status+"."),{status:502});
  const data=await response.json() as ApiResponse;
  if(data.errors&&Object.keys(data.errors).length)throw Object.assign(new Error("Football data provider: "+JSON.stringify(data.errors)),{status:502});
  const value=Array.isArray(data.response)?data.response:[];
- cache.set(url,{expires:Date.now()+ttlMs,value});
+ const expires=Date.now()+ttlMs;
+ cache.set(url,{expires,value});
+ await cacheRef.set({value,expiresAt:expires,updatedAt:FieldValue.serverTimestamp()});
  return value;
 }
 export function seasonFor(date=new Date()){return date.getUTCMonth()<6?date.getUTCFullYear()-1:date.getUTCFullYear();}
