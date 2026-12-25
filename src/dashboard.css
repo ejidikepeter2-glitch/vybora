@@ -603,3 +603,45 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-profile-post>div{padding:10px}
 .vy-profile-post b{font-size:11px}.vy-profile-post p{font-size:11px;line-height:1.45;overflow-wrap:anywhere;margin:5px 0}
 @media(max-width:500px){.vy-profile-posts{gap:7px}.vy-profile-post>div{padding:8px}}
+
+
+/* 2026 mobile layout and interaction corrections */
+@media(max-width:760px){
+ .vy-layout{padding-top:12px!important;padding-left:0!important;padding-right:0!important}
+ .vy-main{width:100%;min-width:0}
+ .vy-heading{padding:10px 16px 13px;margin:0 0 12px!important}
+ .vy-stories{padding:0 14px 14px}
+ .vy-composer{margin:0 12px 14px!important;padding:14px!important}
+ .vy-feed-label{padding:0 14px;margin:18px 0 10px!important}
+ .vy-post{margin:0 12px 12px!important}
+ .vy-page-head{margin:0!important;padding:16px!important}
+ .vy-hub{border:0!important;border-radius:0!important;box-shadow:none!important}
+ .vy-menu-page{padding:14px 14px 28px!important;margin:0!important}
+ .vy-top-inner{padding:0 16px!important}
+ .vy-brand{min-width:0!important}
+ .vy-top-actions{gap:7px!important}
+ .vy-top-actions .vy-icon{width:36px;height:36px}
+ .vy-comments-overlay{position:fixed;inset:0;z-index:300;background:var(--vy-card);display:flex;align-items:stretch;justify-content:center}
+ .vy-comments-sheet{width:100%;height:100%;display:flex;flex-direction:column;background:var(--vy-card);color:var(--vy-text);padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+}
+.vy-comments-overlay{position:fixed;inset:0;z-index:300;background:#11182766;display:flex;align-items:center;justify-content:center;padding:18px}
+.vy-comments-sheet{width:min(620px,100%);height:min(760px,92vh);display:flex;flex-direction:column;background:var(--vy-card);color:var(--vy-text);border:1px solid var(--vy-line);border-radius:20px;box-shadow:0 24px 80px #0003;overflow:hidden}
+.vy-comments-sheet>header{height:68px;flex:0 0 68px;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--vy-line)}
+.vy-comments-sheet>header>button{width:38px;height:38px;border:0;border-radius:50%;background:var(--vy-bg);color:var(--vy-text);font-size:26px;cursor:pointer}
+.vy-comments-sheet>header>div{display:grid;gap:3px}.vy-comments-sheet>header small{font-size:11px;color:var(--vy-muted)}
+.vy-comments-thread{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px}
+.vy-comments-thread .vy-comment{padding:12px 14px;border-radius:15px;background:var(--vy-bg);font-size:13px}
+.vy-comments-sheet>form{display:flex;align-items:center;gap:9px;padding:12px 14px;border-top:1px solid var(--vy-line);background:var(--vy-card)}
+.vy-comments-sheet>form input{flex:1;min-width:0;height:44px;border:1px solid var(--vy-line);border-radius:24px;padding:0 15px;background:var(--vy-bg);color:var(--vy-text);font:14px 'DM Sans',sans-serif}
+.vy-comments-sheet>form button{height:42px;padding:0 17px;border:0;border-radius:22px;background:var(--vy-accent);color:#fff;font-weight:750}
+.vy-comments-sheet>form button:disabled{opacity:.45}
+.vy-comments-empty{margin:auto;display:grid;justify-items:center;gap:8px;color:var(--vy-muted);font-size:12px}.vy-comments-empty svg{width:28px;height:28px;color:var(--vy-accent)}.vy-comments-empty b{color:var(--vy-text);font-size:15px}
+.vy-theme-setting{min-height:76px;display:flex;align-items:center;gap:12px;padding:12px 14px}
+.vy-theme-setting>span:nth-child(2){flex:1;display:grid;gap:4px}.vy-theme-setting b{font-size:14px}.vy-theme-setting small{font-size:11px;color:var(--vy-muted)}
+.vy-theme-switch{position:relative;width:52px;height:30px;flex:0 0 52px}
+.vy-theme-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.vy-theme-switch>span{position:absolute;inset:0;border-radius:20px;background:#aeb3c1;transition:.2s;cursor:pointer}
+.vy-theme-switch>span:before{content:"";position:absolute;width:22px;height:22px;left:4px;top:4px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0003;transition:.2s}
+.vy-theme-switch input:checked+span{background:var(--vy-accent)}
+.vy-theme-switch input:checked+span:before{transform:translateX(22px)}
+.vy-theme-switch input:focus-visible+span{outline:2px solid var(--vy-accent);outline-offset:3px}
