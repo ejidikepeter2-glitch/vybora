@@ -1933,3 +1933,16 @@ html[data-theme=dark] .vy-wallet-page,html[data-theme=dark] .vy-wallet-page *{co
 html[data-theme=dark] .vy-wallet-page-head,html[data-theme=dark] .vy-wallet-full-history{background:var(--vy-card);color:var(--vy-text);border-color:var(--vy-line)}
 html[data-theme=dark] .vy-wallet-page-head h2,html[data-theme=dark] .vy-wallet-full-history>b{color:var(--vy-text)}
 @media(max-width:600px){.vy-wallet-page-head{padding:18px}.vy-wallet-page-head h2{font-size:23px}.vy-wallet-full-history{padding:15px}.vy-profile-wallet-transaction{gap:9px}.vy-profile-wallet-transaction>span:nth-child(2){min-width:0}}
+
+/* Distinct physical coin-style currency marks */
+.vy-currency-label{display:inline-flex!important;align-items:center;gap:7px}
+.vy-currency-amount{display:inline-flex!important;align-items:center;gap:9px}
+.vy-wallet-transaction-amount{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.vy-currency-coin{--coin-size:30px;width:var(--coin-size);height:var(--coin-size);display:inline-grid;place-items:center;position:relative;flex:0 0 auto;border-radius:50%;font-family:Manrope,system-ui,sans-serif;font-weight:900;line-height:1;color:#fff;text-shadow:0 1px 1px #0004;box-shadow:inset 0 0 0 2px #ffffff8c,inset 0 0 0 4px #00000012,0 3px 8px #0002}
+.vy-currency-coin:before{content:"";position:absolute;inset:5px;border:1px solid #ffffffa8;border-radius:50%}
+.vy-currency-coin-ecoin{background:radial-gradient(circle at 32% 25%,#ffe98a,#d99a22 65%,#95600d)}
+.vy-currency-coin-egold{background:radial-gradient(circle at 32% 25%,#f0d5ff,#9a61dc 65%,#59319c)}
+.vy-currency-coin-sm{--coin-size:21px;font-size:11px}
+.vy-currency-coin-md{--coin-size:27px;font-size:14px}
+.vy-currency-coin-lg{--coin-size:42px;font-size:21px}
+.vy-currency-coin-xl{--coin-size:54px;font-size:27px}
