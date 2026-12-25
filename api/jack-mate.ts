@@ -41,7 +41,7 @@ async function settle(db:any,roundId:string){
   }
   const result={winnerIds:winners.map((w:any)=>w.uid),winnerNames:winners.map((w:any)=>w.name),prizePool:prize,payouts:payout,refundedIds:refunds.map((p:any)=>p.uid),playerCount:entries.length,eligibleCount:eligible.length,winningRank:winners.length?Math.max(...winners.map((w:any)=>Math.max(...cards[w.uid].map((c:Card)=>c.rank)))):null};
   tx.update(roundRef,{status:"settled",settledAt:now,result});
-  if(controlSnap.exists&&controlSnap.data()?.roundId===roundId)tx.delete(controlRef);
+  if(controlSnap.exists&&controlSnap.data()?.roundId===roundId)tx.update(controlRef,{status:"settled",settledAt:now});
   return{settled:true,status:"settled",result};
  });
 }
@@ -73,7 +73,7 @@ export default async function handler(req:any,res:any){
    const roundId=randomUUID(),now=Date.now(),amount=stake*cardCount,roundRef=db.collection("jackMateRounds").doc(roundId),controlRef=db.collection("jackMateControl").doc("active"),walletRef=db.collection("wallets").doc(uid),key="jack-mate:"+roundId+":entry",entryRef=roundRef.collection("players").doc(uid),privateRef=db.collection("jackMatePrivate").doc(roundId),ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
    await db.runTransaction(async(tx:any)=>{
     const [control,wallet,ledger]=await Promise.all([tx.get(controlRef),tx.get(walletRef),tx.get(ledgerRef)]);
-    if(control.exists)throw new Error("A Jack n Mate round is already active. Join it or wait for it to finish.");
+    if(control.exists&&control.data()?.status==="open")throw new Error("A Jack n Mate round is already active. Join it or wait for it to finish.");
     if(ledger.exists)throw new Error("This entry has already been processed.");
     const balance=Number(wallet.data()?.ecoinBalance||0);if(balance<amount)throw new Error("Insufficient Ecoin. Your balance is "+balance+".");
     const next=balance-amount,stamp=FieldValue.serverTimestamp();
@@ -83,7 +83,7 @@ export default async function handler(req:any,res:any){
     tx.create(roundRef,{status:"open",stake,createdAtMs:now,endsAtMs:now+120000,pot:amount,playerCount:1,createdAt:stamp});
     tx.create(entryRef,{uid,name,stake:amount,cardCount,joinedAt:now});
     tx.create(privateRef,{deck:cardsDeck,cards:{[uid]:myCards}});
-    tx.create(controlRef,{roundId,createdAt:stamp});
+    tx.set(controlRef,{roundId,status:"open",createdAt:stamp});
    });
    return json(res,201,{ok:true,roundId,message:"Round started. The shared two-minute timer is running."});
   }
@@ -92,7 +92,7 @@ export default async function handler(req:any,res:any){
    const roundRef=db.collection("jackMateRounds").doc(roundId),entryRef=roundRef.collection("players").doc(uid),privateRef=db.collection("jackMatePrivate").doc(roundId),controlRef=db.collection("jackMateControl").doc("active"),walletRef=db.collection("wallets").doc(uid),key="jack-mate:"+roundId+":entry",ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
    await db.runTransaction(async(tx:any)=>{
     const [roundSnap,entrySnap,privateSnap,walletSnap,ledgerSnap,controlSnap]=await Promise.all([tx.get(roundRef),tx.get(entryRef),tx.get(privateRef),tx.get(walletRef),tx.get(ledgerRef),tx.get(controlRef)]);
-    if(!roundSnap.exists||roundSnap.data()?.status!=="open"||!controlSnap.exists||controlSnap.data()?.roundId!==roundId)throw new Error("This round is no longer open.");
+    if(!roundSnap.exists||roundSnap.data()?.status!=="open"||!controlSnap.exists||controlSnap.data()?.status!=="open"||controlSnap.data()?.roundId!==roundId)throw new Error("This round is no longer open.");
     if(Date.now()>=Number(roundSnap.data()?.endsAtMs||0))throw new Error("The round timer has ended.");
     if(entrySnap.exists||ledgerSnap.exists)throw new Error("You have already joined this round.");
     if(Number(roundSnap.data()?.playerCount||0)>=200)throw new Error("This round has reached its safe entry limit.");
