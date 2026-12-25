@@ -7,6 +7,7 @@ import {Users,MessagesSquare,Image as ImageIcon,Send,Plus,ArrowLeft,Radio,Hash,P
 import ProfileAvatar from "./ProfileAvatar";
 
 type Row={id:string;[key:string]:any};
+const nameOf=(u:User)=>u.displayName||u.email?.split("@")[0]||"VYBORA member";
 const dateOf=(v:any)=>{try{return v?.toDate?.().toLocaleString?.()||"Just now";}catch{return "Just now";}};
 
 export default function CommunityHub({section,user,onNavigate}:{section:string;user:User;onNavigate?:(section:string)=>void}){
@@ -18,7 +19,7 @@ export default function CommunityHub({section,user,onNavigate}:{section:string;u
  const media=[...postMedia,...reelMedia].sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
  useEffect(()=>{
   const stops:(()=>void)[]=[];
-  const listen=(q:any,cb:(rows:Row[])=>void)=>stops.push(onSnapshot(q,(s:any)=>cb(s.docs.map((d:any)=>({id:d.id,...d.data()})),(e:any)=>setError(e.message)));
+  const listen=(q:any,cb:(rows:Row[])=>void)=>stops.push(onSnapshot(q,(s:any)=>cb(s.docs.map((d:any)=>({id:d.id,...d.data()}))),(e:any)=>setError(e.message)));
   if(section==="Chat Rooms")listen(query(collection(db,"communityRooms"),orderBy("createdAt","desc"),limit(80)),setRooms);
   if(section==="Forums")listen(query(collection(db,"forumTopics"),orderBy("createdAt","desc"),limit(80)),setTopics);
   if(section==="Media Hub"){
