@@ -1860,3 +1860,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-arcade-error{display:block;margin-top:10px;color:#dc2626;font-size:13px}
 .vy-arcade-notice{margin:12px 0;padding:12px 14px;border-radius:12px;background:#eff6ff;color:#1d4ed8;font-size:14px}
 @media(max-width:600px){.vy-arcade-player{padding:10px}.vy-arcade-player-cards i{width:32px;height:46px}.vy-arcade-countdown{gap:8px;padding:14px}.vy-arcade-round-meta{gap:8px 12px}}
+
+
+.vy-admin-rewards{margin:18px 0 22px;padding:18px;border:1px solid var(--line,#dfe3eb);border-radius:18px;background:var(--panel,#fff)}
+.vy-admin-rewards h3{margin:0 0 6px;font-size:1.05rem}.vy-admin-rewards p{margin:0 0 14px;color:var(--muted,#667085);font-size:.9rem;line-height:1.5}
+.vy-admin-reward-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vy-admin-rewards .vy-hub-form{padding:0;border:0;background:transparent}
+.vy-admin-rewards label{display:grid;gap:7px;font-weight:600;font-size:.9rem}
+.vy-admin-rewards input,.vy-admin-rewards select{width:100%;min-width:0;border:1px solid var(--line,#dfe3eb);border-radius:11px;padding:12px;background:var(--surface,#fff);color:var(--text,#182230);font:inherit}
+.vy-admin-rewards button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:12px;padding:13px;background:var(--accent,#635bff);color:white;font-weight:700}
+.vy-admin-rewards button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:560px){.vy-admin-rewards{padding:14px}.vy-admin-reward-fields{grid-template-columns:1fr}}
