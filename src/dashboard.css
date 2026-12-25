@@ -898,3 +898,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .vy-comments-page>.vy-post{padding:14px 12px}
  .vy-comments-compose{padding:10px 9px}
 }
+
+/* Feed treatment: flatter timeline rows with compact author and action spacing */
+.vy-stories{display:none!important}
+.vy-feed-label{display:flex;align-items:center;justify-content:flex-start;gap:16px;margin:4px 0 0;padding:12px 4px;border-top:1px solid var(--vy-line);border-bottom:1px solid var(--vy-line);font-size:14px;font-weight:750}
+.vy-feed-label>span{margin-left:auto;font-size:11px;font-weight:600}
+.vy-post{margin:0!important;padding:15px 14px 12px!important;border:0!important;border-bottom:1px solid var(--vy-line)!important;border-radius:0!important;background:var(--vy-card)!important;box-shadow:none!important}
+.vy-post-head{gap:11px}
+.vy-post-head .vy-avatar{width:43px;height:43px;flex:0 0 43px;border-radius:50%}
+.vy-post-author{gap:4px}
+.vy-post-author>b{font-size:15px}
+.vy-post-author small{font-size:12px}
+.vy-post-text{margin:13px 0 12px!important;font-size:15px!important;line-height:1.55!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.vy-post-media{margin:10px -14px 8px!important;border-radius:0!important;overflow:hidden}
+.vy-post-media img,.vy-post-media video{display:block;width:100%;max-height:620px;object-fit:contain;background:#08090d}
+.vy-post-stats{min-height:34px;border:0!important;padding:4px 0!important;font-size:12px}
+.vy-post-actions{display:flex;align-items:center;justify-content:flex-start;gap:20px!important;padding-top:6px!important;border-top:0!important}
+.vy-post-actions>button,.vy-react-wrap>button:first-child{min-width:30px!important;width:30px!important;height:34px!important;padding:0!important;background:transparent!important;color:var(--vy-muted)!important}
+.vy-post-actions svg{width:21px!important;height:21px!important}
+.vy-composer{margin:8px 0 12px!important;padding:10px 12px!important;border-radius:14px!important;box-shadow:none!important}
+.vy-compose-top textarea{min-height:42px!important}
+@media(max-width:760px){.vy-post{padding:13px 12px 10px!important}.vy-post-media{margin-left:-12px!important;margin-right:-12px!important}.vy-post-actions{gap:18px!important}}
