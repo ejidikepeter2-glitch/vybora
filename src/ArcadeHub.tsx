@@ -2,6 +2,7 @@ import {useCallback,useEffect,useState} from "react";
 import type {User} from "firebase/auth";
 import {getIdToken} from "firebase/auth";
 import {ArrowLeft,ArrowRight,Clock3,Coins,LockKeyhole,ShieldCheck,Spade,Trophy,Users,Wallet,Gamepad2,RefreshCw} from "lucide-react";
+import CurrencyCoin from "./CurrencyCoin";
 
 type Game="home"|"jack"|"poker";
 type Card={rank:number;suit:string;label:string};
@@ -29,7 +30,7 @@ export default function ArcadeHub({user,onMemoryMatch}:{user:User;onMemoryMatch?
  const mine=round?.players.find(p=>p.uid===user.uid),isOpen=round?.status==="open",jackValid=Number.isSafeInteger(Number(jackStake))&&Number(jackStake)>=50&&Number(jackStake)<=50000;
  return <section className="vy-arcade">
   <header className="vy-arcade-hero"><div className="vy-arcade-hero-copy"><span className="vy-arcade-kicker"><Gamepad2 size={14}/> VYBORA ARCADE</span><span className="vy-arcade-welcome">Welcome, {username}</span><h1>{game==="home"?"Play together.":game==="jack"?"Jack n Mate":"VYBORA Poker"}</h1><p>{game==="home"?"Live multiplayer games, designed for your phone and desktop.":game==="jack"?"Join the live round, choose one or two cards and compete for the Ecoin pool.":"Texas Hold'em multiplayer tables are being prepared."}</p></div><div className="vy-arcade-hero-mark" aria-hidden="true">♠</div></header>
-  <div className="vy-arcade-wallet"><div className="vy-arcade-wallet-icon"><Wallet/></div><div><small>Your game balance</small><b>{balance===null?"Loading…":balance.toLocaleString()+" Ecoin"}</b><span>Egold is not used in Arcade games.</span></div><button className="vy-arcade-refresh" onClick={()=>void refresh()} aria-label="Refresh balance"><RefreshCw size={16}/></button></div>
+  <div className="vy-arcade-wallet"><div className="vy-arcade-wallet-icon"><Wallet/></div><div><small>Your game balance</small><b><>{balance===null?"Loading…":balance.toLocaleString()} <CurrencyCoin currency="ecoin" size="md"/></></b><span>Egold is not used in Arcade games.</span></div><button className="vy-arcade-refresh" onClick={()=>void refresh()} aria-label="Refresh balance"><RefreshCw size={16}/></button></div>
   {game==="home"?<>
    <div className="vy-arcade-section-head"><div><span>CHOOSE YOUR GAME</span><h2>Featured games</h2></div><span className="vy-arcade-count">02 GAMES</span></div>
    <div className="vy-arcade-game-grid">
