@@ -1260,3 +1260,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .vy-hub:has(.vy-messenger) .vy-chat-panel>header{gap:6px!important;padding-left:8px!important;padding-right:8px!important}
   .vy-hub:has(.vy-messenger) .vy-chat-send{padding-left:7px!important;padding-right:7px!important}
 }
+
+
+.vy-inbox-title{display:grid;gap:3px;padding:3px 2px 6px}
+.vy-inbox-title b{font-size:20px;line-height:1.2;color:var(--vy-text)}
+.vy-inbox-title span{font-size:11px;color:var(--vy-muted)}
+.vy-inbox-empty{display:grid;justify-items:center;gap:8px;padding:34px 16px;color:var(--vy-muted);text-align:center}
+.vy-inbox-empty svg{width:26px;height:26px;color:var(--vy-accent)}
+.vy-inbox-empty b{font-size:14px;color:var(--vy-text)}
+.vy-inbox-empty span{font-size:12px;line-height:1.45;max-width:250px}
+@media(min-width:761px){.vy-inbox-title b{font-size:18px}}
