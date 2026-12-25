@@ -1890,3 +1890,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-admin-rewards button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:12px;padding:13px;background:var(--accent,#635bff);color:white;font-weight:700}
 .vy-admin-rewards button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:560px){.vy-admin-rewards{padding:14px}.vy-admin-reward-fields{grid-template-columns:1fr}}
+
+
+/* Arcade surfaces follow the selected site theme, including the game headers. */
+.vy-arcade .vy-arcade-hero{background:radial-gradient(circle at 86% 12%,color-mix(in srgb,var(--vy-accent) 14%,transparent),transparent 34%),var(--vy-card);border:1px solid var(--vy-line);color:var(--vy-text)}
+.vy-arcade .vy-arcade-hero h1{color:var(--vy-text)}
+.vy-arcade .vy-arcade-hero p{color:var(--vy-muted)}
+.vy-arcade .vy-arcade-kicker,.vy-arcade .vy-arcade-welcome{color:var(--vy-accent)}
+.vy-arcade .vy-arcade-hero-mark{color:var(--vy-soft);text-shadow:none}
+.vy-arcade .vy-arcade-detail-heading{background:radial-gradient(circle at 88% 15%,color-mix(in srgb,var(--vy-accent) 14%,transparent),transparent 36%),var(--vy-card);border:1px solid var(--vy-line);color:var(--vy-text)}
+.vy-arcade .vy-arcade-detail-heading h2{color:var(--vy-text)}
+.vy-arcade .vy-arcade-detail-heading p{color:var(--vy-muted)}
+.vy-arcade .vy-arcade-wallet-icon{background:var(--vy-soft);color:var(--vy-accent)}
+.vy-arcade .vy-arcade-status{background:var(--vy-soft);color:var(--vy-accent)}
+.vy-arcade .vy-arcade-primary{background:var(--vy-accent);color:#fff}
+.vy-arcade .vy-arcade-play{color:var(--vy-accent)}
