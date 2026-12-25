@@ -1298,7 +1298,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .vy-heading:empty{display:none!important;}
  .vy-page{margin:0!important;padding:0!important;}
  .vy-hub{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;}
- .vy-hub:has(.vy-messenger){height:calc(100dvh - 58px - 62px - env(safe-area-inset-bottom))!important;min-height:0!important;}
+ .vy-hub:has(.vy-messenger){height:calc(100vh - 58px - 62px - env(safe-area-inset-bottom))!important;height:calc(100dvh - 58px - 62px - env(safe-area-inset-bottom))!important;min-height:0!important;}
  .vy-hub:has(.vy-messenger) .vy-messenger{height:calc(100dvh - 58px - 62px - env(safe-area-inset-bottom))!important;min-height:0!important;max-height:none!important;}
  .vy-hub:has(.vy-messenger) .vy-conversations{padding:10px 14px!important;}
  .vy-hub:has(.vy-messenger) .vy-chat-panel{height:100%!important;min-height:0!important;}
