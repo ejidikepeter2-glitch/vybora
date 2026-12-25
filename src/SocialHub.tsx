@@ -8,6 +8,7 @@ import {enableVyboraPush,sendVyboraPush} from "./push";
 import {Send,UserPlus,Check,Eye,Save,ShieldAlert,Image as ImageIcon,Video,Users,MessageCircle,Compass,Camera,Clapperboard,Bell,Bookmark,Settings,ShieldCheck,Plus,X,Clock3,Search,Phone,Video as VideoIcon,PhoneCall,Info,CheckCheck,RotateCcw,Sun,Moon} from "lucide-react";
 import ProfileAvatar from "./ProfileAvatar";
 import CommunityHub from "./CommunityHub";
+import ArcadeHub from "./ArcadeHub";
 type Item={id:string;[k:string]:any};
 type PublicProfile={id:string;userId:string;displayName:string;bio?:string;location?:string;[k:string]:any};
 const display=(u:User)=>u.displayName||u.email?.split("@")[0]||"VYBORA member";
@@ -140,30 +141,7 @@ export default function SocialHub({section,user,onCall,onNavigate,searchQuery,in
   {section==="Stories"&&<><form className="vy-hub-form" onSubmit={submit}><label>Share a story<textarea value={text} onChange={e=>setText(e.target.value)} placeholder="What's happening?"/></label>{mediaPicker("image/*,video/*")}<button disabled={busy||(!text.trim()&&!file)}><Camera/> Share story</button></form><div className="vy-story-grid">{items.filter(x=>!x.expiresAt||x.expiresAt>Date.now()).map(x=><article className="vy-story-card" key={x.id}>{x.mediaUrl&&(x.mediaType==="video"?<video src={x.mediaUrl} controls playsInline/>:<img src={x.mediaUrl} alt="Story"/>)}<div><b>{x.authorName}</b><p>{x.text}</p><small><Clock3/> 24-hour story</small></div></article>)}</div></>}
   {section==="Reels"&&<><form className="vy-hub-form" onSubmit={submit}><label>Caption<input value={text} onChange={e=>setText(e.target.value)} placeholder="Add a caption to your Reel…"/></label>{mediaPicker("video/*")}<button disabled={busy||!file}><Video/> Publish Reel</button></form><div className="vy-reels-grid">{items.map(x=><article className="vy-reel-card" key={x.id}>{x.mediaUrl?<video src={x.mediaUrl} controls playsInline/>:<div className="vy-reel-empty"><Video/></div>}<b>{x.authorName||"Creator"}</b><p>{x.caption}</p></article>)}</div></>}
   {section==="Groups"&&<div className="vy-hub-empty"><Users/><b>Groups are in your Inbox</b><button onClick={()=>onNavigate?.("Messages")}>Open inbox</button></div>}
-  {section==="Gaming"&&<div className="vy-games-page">
-  {activeGame==="catalogue"?<>
-   <header className="vy-games-heading"><div><span className="vy-games-eyebrow">VYBORA ARCADE</span><h1>Games</h1><p>Take a break, challenge yourself and climb the community leaderboard.</p></div><span className="vy-games-heading-icon">🎮</span></header>
-   <div className="vy-games-featured">
-    <button type="button" className="vy-game-card" onClick={()=>setActiveGame("memory-match")}>
-     <span className="vy-game-card-art vy-game-memory-art" aria-hidden="true"><span>🧠</span><span>🎯</span><span>✨</span><span>🎮</span></span>
-     <span className="vy-game-card-content"><span className="vy-game-card-tag">PUZZLE · SINGLE PLAYER</span><b>Memory Match</b><small>Find all eight matching pairs. Beat your best time and earn points.</small><span className="vy-game-card-action">Play now <span>→</span></span></span>
-    </button>
-   </div>
-   <section className="vy-games-leaderboard"><div className="vy-games-section-title"><div><h2>Top players</h2><p>Best Memory Match scores</p></div><span>🏆</span></div>
-    {items.filter(x=>x.game==="memory-match").slice(0,5).map((x,i)=><article className="vy-hub-row" key={x.id}><b className="vy-rank"># {i+1}</b><div><b>{x.userName}</b><small>{x.moves||"—"} moves · {x.seconds||"—"} seconds</small></div><strong>{x.score} pts</strong></article>)}
-    {!items.some(x=>x.game==="memory-match")&&<p className="vy-games-empty">No scores yet. Be the first to play!</p>}
-   </section>
-  </>:<>
-   <button className="vy-games-back" type="button" onClick={()=>{setActiveGame("catalogue");setGameStarted(false);setGameDone(false);}}>← All games</button>
-   <header className="vy-games-play-heading"><span>🧠</span><div><h1>Memory Match</h1><p>Match all eight pairs in as few moves as possible.</p></div></header>
-   <p className="vy-hub-warning">Points are non-cash, cannot be withdrawn or exchanged, and are for friendly competition only.</p>
-   <div className="vy-game-toolbar"><span>Moves: <b>{moves}</b></span><span>Time: <b>{seconds}s</b></span><span>Pairs: <b>{matched.length/2}/8</b></span><button onClick={startGame}><RotateCcw size={16}/> {gameStarted?"Restart":"Play game"}</button></div>
-   {gameStarted&&<div className="vy-memory-grid">{playerCards.map(c=><button key={c.id} className={matched.includes(c.id)?"matched":picked.includes(c.id)?"flipped":""} disabled={matched.includes(c.id)||picked.includes(c.id)||picked.length>=2} onClick={()=>void flip(c.id)}>{matched.includes(c.id)||picked.includes(c.id)?["","🌟","🎮","🚀","🎯","🎲","🏆","⚡","🎨"][c.value]:"?"}</button>)}</div>}
-   {!gameStarted&&<div className="vy-game-start-panel"><span>🃏</span><b>Ready to test your memory?</b><p>Tap Play game to shuffle the cards and start the timer.</p><button type="button" onClick={startGame}>Start playing</button></div>}
-   {gameDone&&<div className="vy-hub-notice">You won in {moves} moves and {seconds}s! {scoreSaving?"Saving your score…":"Your result has been submitted."}</div>}
-   <h3 className="vy-hub-subtitle">Memory Match leaderboard</h3>{items.filter(x=>x.game==="memory-match").slice(0,20).map((x,i)=><article className="vy-hub-row" key={x.id}><b className="vy-rank">#{i+1}</b><div><b>{x.userName}</b><small>{x.moves||"—"} moves · {x.seconds||"—"} seconds</small></div><strong>{x.score} pts</strong></article>)}
-  </>}
- </div>}
+  {section==="Gaming"&&<ArcadeHub user={user}/>}
   {section==="Admin"&&!admin&&<div className="vy-hub-empty"><ShieldAlert/><b>Administrator access required</b><span>Ask the project owner to assign the admin role to the correct Firebase user.</span></div>}
   {section==="Admin"&&admin&&<><form className="vy-hub-form" onSubmit={submit}><label>Submit a moderation report<input value={text} onChange={e=>setText(e.target.value)} placeholder="Describe the issue"/></label><button disabled={busy||!text.trim()}><ShieldAlert/> Submit report</button></form>{items.map(x=><article className="vy-hub-row" key={x.id}><div><b>{x.details}</b><small>Reported by {x.reporterId}</small></div><span className="vy-status">{x.status||"open"}</span></article>)}</>}
   {section==="Saved"&&<div className="vy-saved-list">{[...items].sort((a,b)=>stamp(b.createdAt)-stamp(a.createdAt)).map(x=><article className="vy-saved-card" key={x.id}>{x.mediaUrl&&(x.mediaType==="video"?<video src={x.mediaUrl} controls playsInline/>:<img src={x.mediaUrl} alt="Saved post"/>)}<div><b>{x.authorName||"VYBORA member"}</b><p>{x.text}</p><small>Saved to your collection</small></div></article>)}{!items.length&&<div className="vy-hub-empty"><Bookmark/><b>Your saved posts will appear here</b><span>Tap Save on any post to keep it for later.</span></div>}</div>}
