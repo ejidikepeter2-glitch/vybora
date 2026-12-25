@@ -1733,3 +1733,44 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .vy-media-hub-card>footer{padding:8px}
 }
 @media(max-width:360px){.vy-media-hub-grid{grid-template-columns:1fr}}
+
+
+/* Games catalogue and illustrated menu shortcut */
+.vy-menu-game-art{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(135deg,#7658e8,#ed72a5);font-size:18px;box-shadow:0 3px 10px #7658e833}
+.vy-games-page{width:100%;max-width:1050px;margin:0 auto;padding:4px 0 28px}
+.vy-games-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px;border:1px solid var(--vy-line);border-radius:20px;background:linear-gradient(115deg,#21194b,#5943a8 58%,#a85b9a);color:#fff;overflow:hidden}
+.vy-games-eyebrow{font-size:10px;font-weight:900;letter-spacing:2px;opacity:.8}
+.vy-games-heading h1{font-size:clamp(26px,4vw,36px);margin:7px 0}
+.vy-games-heading p{margin:0;max-width:520px;color:#eee8ff;font-size:13px;line-height:1.6}
+.vy-games-heading-icon{width:76px;height:76px;display:grid;place-items:center;border-radius:22px;background:#ffffff20;font-size:42px;flex:none}
+.vy-games-featured{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin:18px 0}
+.vy-game-card{padding:0;overflow:hidden;text-align:left;border:1px solid var(--vy-line);border-radius:18px;background:var(--vy-card);color:var(--vy-text);cursor:pointer;box-shadow:var(--vy-shadow);transition:transform .18s ease,border-color .18s ease}
+.vy-game-card:hover{transform:translateY(-3px);border-color:var(--vy-accent)}
+.vy-game-card-art{height:180px;display:flex;align-items:center;justify-content:center;gap:16px;position:relative;overflow:hidden;background:radial-gradient(circle at 20% 20%,#f6cf72 0 5%,transparent 6%),linear-gradient(135deg,#24174f,#5c3d9e 55%,#d15d9b)}
+.vy-game-card-art:before,.vy-game-card-art:after{content:"";position:absolute;border:1px solid #ffffff30;border-radius:50%;width:230px;height:230px}
+.vy-game-card-art:after{width:310px;height:310px}
+.vy-game-memory-art span{z-index:1;width:54px;height:68px;display:grid;place-items:center;border:2px solid #ffffffa8;border-radius:12px;background:linear-gradient(145deg,#ffffffee,#dcd5ff);box-shadow:0 9px 20px #160c3d66;font-size:27px;transform:rotate(-8deg)}
+.vy-game-memory-art span:nth-child(2){transform:translateY(-10px) rotate(7deg)}
+.vy-game-memory-art span:nth-child(3){transform:translateY(7px) rotate(-3deg)}
+.vy-game-memory-art span:nth-child(4){transform:rotate(10deg)}
+.vy-game-card-content{display:flex;flex-direction:column;align-items:flex-start;padding:17px;gap:8px}
+.vy-game-card-tag{font-size:9px;font-weight:900;letter-spacing:1.2px;color:var(--vy-accent)}
+.vy-game-card-content>b{font-size:19px}
+.vy-game-card-content>small{font-size:12px;line-height:1.55;color:var(--vy-muted);min-height:38px}
+.vy-game-card-action{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;padding-top:12px;border-top:1px solid var(--vy-line);font-size:12px;font-weight:800;color:var(--vy-accent)}
+.vy-games-leaderboard{padding:17px;border:1px solid var(--vy-line);border-radius:17px;background:var(--vy-card)}
+.vy-games-section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.vy-games-section-title h2{font-size:17px;margin:0 0 4px}
+.vy-games-section-title p,.vy-games-empty{font-size:12px;color:var(--vy-muted);margin:0}
+.vy-games-section-title>span{font-size:25px}
+.vy-games-back{border:0;background:transparent;color:var(--vy-accent);font-weight:800;padding:8px 0 16px;cursor:pointer}
+.vy-games-play-heading{display:flex;align-items:center;gap:14px;margin:0 0 12px}
+.vy-games-play-heading>span{width:54px;height:54px;display:grid;place-items:center;border-radius:15px;background:var(--vy-soft);font-size:28px}
+.vy-games-play-heading h1{font-size:23px;margin:0 0 4px}
+.vy-games-play-heading p{font-size:12px;color:var(--vy-muted);margin:0}
+.vy-game-start-panel{display:grid;justify-items:center;gap:8px;padding:25px 15px;margin:14px auto;max-width:470px;border:1px solid var(--vy-line);border-radius:16px;background:var(--vy-card);text-align:center}
+.vy-game-start-panel>span{font-size:40px}
+.vy-game-start-panel>b{font-size:16px}
+.vy-game-start-panel>p{font-size:12px;color:var(--vy-muted);margin:0 0 6px}
+.vy-game-start-panel>button{border:0;border-radius:10px;background:var(--vy-accent);color:#fff;font-weight:800;padding:11px 20px}
+@media(max-width:600px){.vy-games-heading{padding:18px;border-radius:15px}.vy-games-heading-icon{width:58px;height:58px;font-size:32px}.vy-game-card-art{height:155px}.vy-games-leaderboard{padding:13px}}
