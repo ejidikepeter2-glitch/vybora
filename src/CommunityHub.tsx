@@ -11,12 +11,12 @@ const nameOf=(u:User)=>u.displayName||u.email?.split("@")[0]||"VYBORA member";
 const dateOf=(v:any)=>{try{return v?.toDate?.().toLocaleString?.()||"Just now";}catch{return "Just now";}};
 
 export default function CommunityHub({section,user,onNavigate}:{section:string;user:User;onNavigate?:(section:string)=>void}){
- const [rooms,setRooms]=useState<Row[]>([]),[topics,setTopics]=useState<Row[]>([]),[postMedia,setPostMedia]=useState<Row[]>([]),[reelMedia,setReelMedia]=useState<Row[]>([]);
+ const [rooms,setRooms]=useState<Row[]>([]),[topics,setTopics]=useState<Row[]>([]),[postMedia,setPostMedia]=useState<Row[]>([]),[reelMedia,setReelMedia]=useState<Row[]>([]),[storyMedia,setStoryMedia]=useState<Row[]>([]);
  const [roomName,setRoomName]=useState(""),[roomAbout,setRoomAbout]=useState(""),[topicTitle,setTopicTitle]=useState(""),[topicBody,setTopicBody]=useState(""),[category,setCategory]=useState("General");
  const [activeRoom,setActiveRoom]=useState<Row|null>(null),[roomMessages,setRoomMessages]=useState<Row[]>([]),[roomDraft,setRoomDraft]=useState("");
  const [activeTopic,setActiveTopic]=useState<Row|null>(null),[comments,setComments]=useState<Row[]>([]),[commentDraft,setCommentDraft]=useState("");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const media=[...postMedia,...reelMedia].sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+ const media=[...postMedia,...reelMedia,...storyMedia].sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
  useEffect(()=>{
   const stops:(()=>void)[]=[];
   const listen=(q:any,cb:(rows:Row[])=>void)=>stops.push(onSnapshot(q,(s:any)=>cb(s.docs.map((d:any)=>({id:d.id,...d.data()}))),(e:any)=>setError(e.message)));
@@ -25,6 +25,7 @@ export default function CommunityHub({section,user,onNavigate}:{section:string;u
   if(section==="Media Hub"){
    listen(query(collection(db,"posts"),orderBy("createdAt","desc"),limit(100)),rows=>setPostMedia(rows.filter(x=>x.mediaUrl)));
    listen(query(collection(db,"reels"),orderBy("createdAt","desc"),limit(40)),rows=>setReelMedia(rows.map(x=>({...x,kind:"reel"}))));
+   listen(query(collection(db,"stories"),orderBy("createdAt","desc"),limit(60)),rows=>setStoryMedia(rows.filter(x=>x.mediaUrl).map(x=>({...x,kind:"story"}))));
   }
   return()=>stops.forEach(stop=>stop());
  },[section]);
@@ -50,6 +51,6 @@ export default function CommunityHub({section,user,onNavigate}:{section:string;u
   <header className="vy-community-hero"><div className="vy-community-hero-icon"><ImageIcon/></div><div><span>YOUR COMMUNITY MEDIA</span><h2>Media hub</h2><p>A single gallery for photos and videos shared across VYBORA.</p></div></header>
   {error&&<p className="vy-hub-error">{error}</p>}{notice&&<p className="vy-hub-notice">{notice}</p>}
   <div className="vy-media-hub-actions"><button onClick={()=>onNavigate?.("Home")}><Plus/> Create a post</button><button onClick={()=>onNavigate?.("Reels")}><PlayCircle/> Explore Reels</button></div>
-  <div className="vy-media-hub-grid">{media.map(m=><article key={m.id} className="vy-media-hub-card">{m.mediaType==="video"||m.kind==="reel"?<video src={m.mediaUrl} controls playsInline preload="metadata"/>:<img src={m.mediaUrl} alt="Community media" loading="lazy"/>}<footer><b>{m.authorName||"VYBORA member"}</b><small>{m.kind==="reel"?"Reel":"Community post"}</small><p>{m.caption||m.text||""}</p></footer></article>)}</div>{!media.length&&<div className="vy-community-empty">No photos or videos have been shared yet. Publish a post or Reel to start the gallery.</div>}
+  <div className="vy-media-hub-grid">{media.map(m=><article key={m.id} className="vy-media-hub-card">{m.mediaType==="video"||m.kind==="reel"?<video src={m.mediaUrl} controls playsInline preload="metadata"/>:<img src={m.mediaUrl} alt="Community media" loading="lazy"/>}<footer><b>{m.authorName||"VYBORA member"}</b><small>{m.kind==="reel"?"Reel":m.kind==="story"?"Story":"Community post"}</small><p>{m.caption||m.text||""}</p></footer></article>)}</div>{!media.length&&<div className="vy-community-empty">No photos or videos have been shared yet. Publish a post or Reel to start the gallery.</div>}
  </section>;
 }
