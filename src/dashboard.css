@@ -1532,3 +1532,50 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .vy-hub-messages .vy-chat-list{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;padding:14px 12px!important}
  .vy-hub-messages .vy-chat-send{flex:0 0 auto!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
 }
+
+
+/* Community directory and discovery refinements */
+.vy-discover-page,.vy-friends-page{display:grid;gap:18px;min-width:0}
+.vy-discover-search,.vy-friends-search{display:flex;align-items:center;gap:11px;min-height:50px;padding:0 16px;border:1px solid var(--vy-line);border-radius:14px;background:var(--vy-card);color:var(--vy-muted);box-shadow:var(--vy-shadow)}
+.vy-discover-search svg,.vy-friends-search svg{width:19px;flex:0 0 auto}
+.vy-discover-search input,.vy-friends-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--vy-text);font:14px 'DM Sans',sans-serif}
+.vy-discover-filters,.vy-friends-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:3px 0}
+.vy-discover-filters button,.vy-friends-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 15px;border:1px solid var(--vy-line);border-radius:22px;background:var(--vy-card);color:var(--vy-muted);font-size:12px;font-weight:700;cursor:pointer}
+.vy-discover-filters button.active,.vy-friends-tabs button.active{border-color:var(--vy-accent);background:var(--vy-soft);color:var(--vy-accent)}
+.vy-friends-tabs button svg{width:16px;height:16px}.vy-friends-tabs button i{font-style:normal;font-size:10px;opacity:.8}
+.vy-discover-title,.vy-friends-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 2px 12px}
+.vy-discover-title b,.vy-friends-section-head h3{font:800 17px Manrope,sans-serif;margin:0;color:var(--vy-text)}
+.vy-discover-title small,.vy-friends-section-head>span{color:var(--vy-muted);font-size:11px}
+.vy-discover-grid,.vy-friends-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.vy-discover-card,.vy-friend-card{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;overflow:hidden;padding:0 14px 14px;border:1px solid var(--vy-line);border-radius:17px;background:var(--vy-card);box-shadow:var(--vy-shadow);text-align:center}
+.vy-discover-cover,.vy-friend-cover{width:calc(100% + 28px);height:82px;margin:0 -14px;background:linear-gradient(120deg,#6e63d8,#9b79e9 55%,#e3a3c0)}
+.vy-discover-avatar,.vy-friend-avatar{width:70px;height:70px;margin-top:-36px;border:4px solid var(--vy-card);border-radius:50%;font-size:22px}
+.vy-discover-card-info,.vy-friend-info{display:grid;gap:5px;width:100%;min-width:0;margin:8px 0 12px}
+.vy-discover-card-info>b,.vy-friend-info>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--vy-text);font-size:13px}
+.vy-discover-card-info>small,.vy-friend-info>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--vy-muted);font-size:10px}
+.vy-discover-card-info p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:32px;margin:2px 0 0;color:var(--vy-muted);font-size:11px;line-height:1.5}
+.vy-discover-card-actions,.vy-friend-actions{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:auto}
+.vy-discover-card-actions button,.vy-friend-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:38px;min-height:38px;padding:0 11px;border:1px solid var(--vy-line);border-radius:11px;background:var(--vy-bg);color:var(--vy-text);font-size:11px;font-weight:700;cursor:pointer}
+.vy-discover-card-actions button svg,.vy-friend-actions button svg{width:16px;height:16px}
+.vy-discover-card-actions button:last-child,.vy-friend-actions button:last-child{background:var(--vy-accent);border-color:var(--vy-accent);color:white}
+.vy-discover-card-actions button.is-pending,.vy-friend-actions button.is-pending{background:var(--vy-soft);border-color:var(--vy-line);color:var(--vy-accent)}
+.vy-friends-toolbar{display:grid;gap:13px}
+.vy-friends-section{min-width:0}
+@media(max-width:1100px){.vy-discover-grid,.vy-friends-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ .vy-discover-page,.vy-friends-page{gap:13px}
+ .vy-discover-search,.vy-friends-search{min-height:46px;padding:0 13px}
+ .vy-discover-search input,.vy-friends-search input{font-size:16px}
+ .vy-discover-filters,.vy-friends-tabs{flex-wrap:nowrap;overflow-x:auto;padding:2px 0 7px;scrollbar-width:none}
+ .vy-discover-filters::-webkit-scrollbar,.vy-friends-tabs::-webkit-scrollbar{display:none}
+ .vy-discover-filters button,.vy-friends-tabs button{flex:0 0 auto;min-height:38px;padding:0 13px;font-size:11px}
+ .vy-discover-grid,.vy-friends-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .vy-discover-card,.vy-friend-card{padding:0 10px 11px;border-radius:14px}
+ .vy-discover-cover,.vy-friend-cover{width:calc(100% + 20px);height:65px;margin:0 -10px}
+ .vy-discover-avatar,.vy-friend-avatar{width:60px;height:60px;margin-top:-31px;border-width:3px}
+ .vy-discover-card-info,.vy-friend-info{margin:6px 0 10px}
+ .vy-discover-card-info>b,.vy-friend-info>b{font-size:12px}
+ .vy-discover-card-actions,.vy-friend-actions{gap:5px}
+ .vy-discover-card-actions button,.vy-friend-actions button{min-width:34px;min-height:36px;padding:0 8px;font-size:10px}
+}
+@media(max-width:360px){.vy-discover-grid,.vy-friends-grid{grid-template-columns:1fr}.vy-discover-card,.vy-friend-card{max-width:none}}
