@@ -52,3 +52,52 @@ test("Texas Hold'em selects the best five of seven and rejects duplicate cards",
   assert.throws(() => evaluateHoldem([c(14),c(14),c(12),c(11),c(10),c(2,"H"),c(3,"D")]), /Duplicate/);
   assert.throws(() => evaluateHoldem([c(14),c(13),c(12),c(11),c(10)]), /seven/);
 });
+
+
+import { applyPokerAction } from "./game-engines.ts";
+
+const bettingState = () => ({
+  seats: [
+    { uid: "p1", stack: 1000, committed: 0, folded: false, allIn: false, acted: false },
+    { uid: "p2", stack: 1000, committed: 0, folded: false, allIn: false, acted: false },
+    { uid: "p3", stack: 1000, committed: 0, folded: false, allIn: false, acted: false }
+  ],
+  turn: 0, currentBet: 0, minRaise: 50, pot: 0, street: "preflop"
+});
+
+test("Poker betting validates turn order and check/call requirements", () => {
+  const state=bettingState();
+  assert.throws(()=>applyPokerAction(state,"p2","check"),/not your turn/);
+  assert.throws(()=>applyPokerAction(state,"p1","call"),/no bet/);
+  assert.throws(()=>applyPokerAction(state,"p1","check",0),/not your turn|cannot check/);
+});
+
+test("Poker bet, call and fold update pot and round state", () => {
+  const first=applyPokerAction(bettingState(),"p1","bet",100);
+  assert.equal(first.state.pot,100);
+  assert.equal(first.state.currentBet,100);
+  assert.equal(first.state.turn,1);
+  const second=applyPokerAction(first.state,"p2","call");
+  assert.equal(second.state.pot,200);
+  assert.equal(second.state.turn,2);
+  const third=applyPokerAction(second.state,"p3","fold");
+  assert.equal(third.state.seats[2].folded,true);
+  assert.equal(third.state.turn,0);
+});
+
+test("Poker rejects undersized raises and prevents spending beyond stack", () => {
+  let state=applyPokerAction(bettingState(),"p1","bet",100).state;
+  assert.throws(()=>applyPokerAction(state,"p2","raise",125),/minimum raise/);
+  assert.throws(()=>applyPokerAction(state,"p2","raise",1200),/exceeds/);
+});
+
+test("Poker all-in is capped to the actor's stack and can finish the betting round", () => {
+  const state=bettingState();
+  state.seats[0].stack=75;
+  const result=applyPokerAction(state,"p1","all-in");
+  assert.equal(result.state.seats[0].committed,75);
+  assert.equal(result.state.seats[0].stack,0);
+  assert.equal(result.state.pot,75);
+  assert.equal(result.state.currentBet,75);
+  assert.equal(result.state.turn,1);
+});
