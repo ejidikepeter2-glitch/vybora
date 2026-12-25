@@ -39,7 +39,10 @@ async function settle(db:any,roundId:string){
    else tx.create(refs[i].wallet,{userId:change.uid,ecoinBalance:next,egoldBalance:0,createdAt:now,updatedAt:now});
    tx.create(refs[i].ledger,{userId:change.uid,currency:"ecoin",amount:change.amount,balanceAfter:next,feature:"jack-mate",type:change.kind,description:change.kind==="refund"?"Jack n Mate entry refund":"Jack n Mate prize payout",referenceId:roundId,idempotencyKey:"jack-mate:"+roundId+":"+change.kind,createdAt:now});
   }
-  const result={winnerIds:winners.map((w:any)=>w.uid),winnerNames:winners.map((w:any)=>w.name),prizePool:prize,payouts:payout,refundedIds:refunds.map((p:any)=>p.uid),playerCount:entries.length,eligibleCount:eligible.length,winningRank:winners.length?Math.max(...winners.map((w:any)=>Math.max(...cards[w.uid].map((c:Card)=>c.rank)))):null};
+  const winnerDetails=winners.map((w:any)=>({uid:w.uid,name:w.name,cardCount:Number(w.cardCount||cards[w.uid].length),stake:Number(w.stake||0),payout:Number(payout[w.uid]||0),cards:cards[w.uid]}));
+  const totalCardCount=eligible.reduce((sum:number,p:any)=>sum+(Array.isArray(cards[p.uid])?cards[p.uid].length:0),0);
+  const totalWinningCards=winnerDetails.reduce((sum:any,w:any)=>sum+w.cardCount,0);
+  const result={winnerIds:winners.map((w:any)=>w.uid),winnerNames:winners.map((w:any)=>w.name),winnerDetails,totalCardCount,totalWinningCards,winnerCount:winners.length,prizePool:prize,payouts:payout,refundedIds:refunds.map((p:any)=>p.uid),playerCount:entries.length,eligibleCount:eligible.length,winningRank:winners.length?Math.max(...winners.map((w:any)=>Math.max(...cards[w.uid].map((c:Card)=>c.rank)))):null};
   tx.update(roundRef,{status:"settled",settledAt:now,result});
   if(controlSnap.exists&&controlSnap.data()?.roundId===roundId)tx.update(controlRef,{status:"settled",settledAt:now});
   return{settled:true,status:"settled",result};
