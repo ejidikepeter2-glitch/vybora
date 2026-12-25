@@ -16,13 +16,13 @@ export default async function handler(req:any,res:any){
     });
     const [snap,history]=await Promise.all([
       ref.get(),
-      db.collection("walletTransactions").where("userId","==",decoded.uid).orderBy("createdAt","desc").limit(25).get()
+      db.collection("walletTransactions").where("userId","==",decoded.uid).limit(50).get()
     ]);
     const data=snap.data()||{};
     const transactions=history.docs.map((doc:any)=>{
       const item=doc.data();
       return {id:doc.id,currency:item.currency,amount:Number(item.amount||0),balanceAfter:Number(item.balanceAfter||0),feature:item.feature,type:item.type,description:item.description,referenceId:item.referenceId||null,createdAt:item.createdAt?.toMillis?.()||null};
-    });
+    }).sort((a:any,b:any)=>Number(b.createdAt||0)-Number(a.createdAt||0)).slice(0,25);
     return json(200,{userId:decoded.uid,ecoinBalance:Number(data.ecoinBalance||0),egoldBalance:Number(data.egoldBalance||0),transactions});
   }catch(error:any){
     const status=error?.code==="auth/id-token-expired"||error?.code==="auth/argument-error"?401:500;
