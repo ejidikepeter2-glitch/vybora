@@ -1825,3 +1825,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-profile-wallet-transaction>span:nth-child(2) small{font-size:9px;line-height:1.4;color:var(--muted,#6b7280)}
 .vy-profile-wallet-transaction>b{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .vy-profile-wallet-transaction .is-credit{color:#13815e}.vy-profile-wallet-transaction .is-debit{color:#c44b55}
+
+.vy-arcade-second-card{display:flex;align-items:flex-start;gap:10px;margin:14px 0;padding:13px;border:1px solid var(--border,#e5e7eb);border-radius:12px;cursor:pointer}
+.vy-arcade-second-card input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent,#6c5ce7);flex:none}
+.vy-arcade-second-card span{display:grid;gap:4px}
+.vy-arcade-second-card b{font-size:13px}
+.vy-arcade-second-card small{font-size:11px;line-height:1.5;color:var(--muted,#6b7280)}
+.vy-arcade-total-stake{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 16px;padding:12px 14px;border-radius:12px;background:var(--surface,#f6f8f7);font-size:12px}
+.vy-arcade-total-stake b{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
