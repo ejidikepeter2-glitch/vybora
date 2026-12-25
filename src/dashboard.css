@@ -577,3 +577,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-saved-card>img,.vy-saved-card>video{width:104px;height:104px;flex:0 0 104px;object-fit:cover;border-radius:12px;background:var(--vy-bg)}
 .vy-saved-card>div{min-width:0;align-self:center}
 .vy-saved-card b{font-size:13px}.vy-saved-card p{margin:5px 0;color:var(--vy-text);font-size:12px;line-height:1.5;overflow-wrap:anywhere}.vy-saved-card small{color:var(--vy-muted);font-size:10px}
+
+/* YoCliq-inspired compact six-destination navigation */
+@media(max-width:760px){
+ .vy-app{padding-top:58px;padding-bottom:18px}
+ .vy-top{height:58px}
+ .vy-top-tabs{position:fixed;z-index:125;top:58px;left:0;right:0;height:62px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;padding:4px 5px;background:var(--vy-card);border-bottom:1px solid var(--vy-line);box-shadow:0 3px 12px #0000000a}
+ .vy-top-tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:48px;padding:4px 0;border:0;border-radius:10px;background:transparent;color:var(--vy-muted);font-size:9px}
+ .vy-top-tabs button svg{width:21px;height:21px;stroke-width:1.8}
+ .vy-top-tabs button span{font-size:9px;line-height:1.1;font-weight:650}
+ .vy-top-tabs button.active{color:var(--vy-accent);background:color-mix(in srgb,var(--vy-accent) 9%,transparent)}
+ .vy-top-tabs button i{position:absolute;top:0;left:calc(50% + 3px);min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;border:2px solid var(--vy-card);border-radius:20px;background:#df3f58;color:white;font-size:9px;font-style:normal}
+ .vy-layout{padding-top:137px}
+ .vy-mobile-nav{display:none!important}
+ .vy-menu-page{margin-top:0}
+}
