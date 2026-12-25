@@ -1119,3 +1119,62 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   }
   .vy-notifications-page>.vy-notification{padding:11px;gap:9px}
 }
+
+
+/* Inbox and group creation: responsive, touch-friendly conversation workspace */
+.vy-messenger{width:100%;min-width:0;grid-template-columns:minmax(230px,290px) minmax(0,1fr);align-items:stretch;gap:14px}
+.vy-conversations{min-width:0;max-height:720px;padding:10px;background:var(--vy-card);border:1px solid var(--vy-line);border-radius:16px}
+.vy-inbox-tools{display:grid;gap:10px;min-width:0}
+.vy-inbox-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;background:var(--vy-bg);border:1px solid var(--vy-line);border-radius:12px}
+.vy-inbox-tabs button{min-height:42px;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:9px;background:transparent;color:var(--vy-muted);font-weight:750}
+.vy-inbox-tabs button.active{background:var(--vy-soft);color:var(--vy-accent)}
+.vy-inbox-search{display:flex;align-items:center;gap:8px;min-width:0;padding:0 11px;border:1px solid var(--vy-line);border-radius:11px;background:var(--vy-bg);color:var(--vy-muted)}
+.vy-inbox-search input{width:100%;min-width:0;height:42px;border:0;outline:0;background:transparent;color:var(--vy-text);font-size:14px}
+.vy-inbox-filters{display:flex;gap:6px}
+.vy-inbox-filters button{flex:1;min-height:36px;border:1px solid var(--vy-line);border-radius:9px;background:var(--vy-card);color:var(--vy-muted);font-weight:700}
+.vy-inbox-filters button.active{background:var(--vy-soft);border-color:var(--vy-accent);color:var(--vy-accent)}
+.vy-inbox-groups{display:grid;gap:10px;min-width:0}
+.vy-group-intro{display:grid;gap:4px;padding:10px 2px 2px}
+.vy-group-intro b{font-size:14px;color:var(--vy-text)}
+.vy-group-intro span{font-size:11px;line-height:1.45;color:var(--vy-muted)}
+.vy-group-create-form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 8px;padding:12px;background:var(--vy-bg)}
+.vy-group-create-form label{display:grid;gap:7px;font-size:12px;font-weight:750;color:var(--vy-muted)}
+.vy-group-create-form input{width:100%;min-width:0;height:44px;font-size:16px}
+.vy-group-create-form button{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px}
+.vy-chat-panel{min-width:0}
+.vy-chat-back{display:none}
+.vy-chat-list{display:flex;flex-direction:column;gap:8px;padding:12px 2px}
+.vy-chat-bubble{max-width:min(82%,520px);overflow-wrap:anywhere}
+.vy-chat-bubble.mine{align-self:flex-end}
+@media(min-width:761px){
+ .vy-messenger{min-height:580px}
+ .vy-conversations{max-height:calc(100dvh - 190px);overflow:auto}
+ .vy-chat-panel{min-height:580px}
+ .vy-chat-panel .vy-chat-list{max-height:none;min-height:300px}
+ .vy-group-create-form{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+ .vy-group-create-form button{width:auto;min-width:132px}
+}
+@media(max-width:760px){
+ .vy-messenger{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-height:0}
+ .vy-conversations{max-height:none;overflow:visible;padding:9px}
+ .vy-chat-panel{min-height:calc(100dvh - 205px);padding:10px}
+ .vy-chat-panel .vy-chat-list{max-height:none;min-height:180px}
+ .vy-messenger.has-peer .vy-conversations{display:none}
+ .vy-messenger:not(.has-peer) .vy-chat-panel{display:none}
+ .vy-chat-panel>header{gap:8px;padding:4px 0 10px}
+ .vy-chat-back{display:grid!important;place-items:center;flex:0 0 36px;width:36px;height:36px;border:0;border-radius:10px;background:var(--vy-soft);color:var(--vy-accent);font-size:26px;line-height:1}
+ .vy-chat-panel>header button{flex:0 0 38px;width:38px;height:38px}
+ .vy-chat-send{position:sticky;bottom:0;background:var(--vy-bg);padding:10px 0 max(4px,env(safe-area-inset-bottom))}
+ .vy-chat-send input{min-width:0;font-size:16px}
+ .vy-inbox-tabs button{min-height:44px}
+ .vy-group-create-form{margin:0;padding:11px}
+ .vy-group-create-form button{width:100%}
+}
+@media(max-width:380px){
+ .vy-conversations{padding:7px}
+ .vy-chat-panel{padding:8px}
+ .vy-chat-panel>header{gap:6px}
+ .vy-chat-panel>header small{font-size:9px}
+ .vy-chat-send{gap:6px}
+ .vy-chat-send input{padding:10px 12px}
+}
