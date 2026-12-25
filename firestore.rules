@@ -98,7 +98,7 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'super_admin'];
     }
 
     match /users/{userId} {
@@ -139,6 +139,22 @@ service cloud.firestore {
         && (!('interests' in request.resource.data) || (request.resource.data.interests is string && request.resource.data.interests.size() <= 250))
         && (!('avatarUrl' in request.resource.data) || (request.resource.data.avatarUrl is string && request.resource.data.avatarUrl.size() <= 2048 && request.resource.data.avatarUrl.matches('https://ik\\.imagekit\\.io/.*')));
       allow delete: if signedIn() && userId == request.auth.uid;
+    }
+
+
+    match /follows/{followId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && followId == request.auth.uid + "_" + request.resource.data.followingId
+        && request.resource.data.keys().hasOnly(['followerId','followerName','followingId','followingName','createdAt'])
+        && request.resource.data.followerId == request.auth.uid
+        && request.resource.data.followingId is string
+        && request.resource.data.followingId != request.auth.uid
+        && request.resource.data.followerName is string
+        && request.resource.data.followingName is string
+        && request.resource.data.createdAt == request.time;
+      allow delete: if signedIn() && resource.data.followerId == request.auth.uid;
+      allow update: if false;
     }
 
     match /friendRequests/{requestId} {
