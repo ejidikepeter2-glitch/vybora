@@ -23,8 +23,8 @@ test("Tic Tac Toe rejects occupied cells, invalid indexes and out-of-turn marks"
 });
 
 test("Tic Tac Toe AI takes a winning move and blocks an immediate loss", () => {
-  assert.equal(chooseTicAiMove(["X","X",null,"O",null,null,null,null,null], "X", "hard", () => 0), 2);
-  assert.equal(chooseTicAiMove(["O","O",null,"X",null,null,null,null,null], "X", "hard", () => 0), 2);
+  assert.equal(chooseTicAiMove(["X","X",null,"O","O",null,null,null,null], "X", "hard", () => 0), 2);
+  assert.equal(chooseTicAiMove(["O","O",null,"X","X",null,null,null,null], "X", "hard", () => 0), 2);
 });
 
 test("Tic Tac Toe AI checks turn before choosing an easy random move", () => {
@@ -32,7 +32,7 @@ test("Tic Tac Toe AI checks turn before choosing an easy random move", () => {
 });
 
 test("Poker evaluates all standard hand categories and wheel straight", () => {
-  assert.equal(evaluateFive([c(14),c(13),c(12),c(11),c(10)]).category, 4);
+  assert.equal(evaluateFive([c(14,"S"),c(13,"H"),c(12,"D"),c(11,"C"),c(10,"S")]).category, 4);
   assert.equal(evaluateFive([c(14),c(2),c(3),c(4),c(5)]).tiebreak[0], 5);
   assert.equal(evaluateFive([c(10),c(11),c(12),c(13),c(14)].map(x=>({...x,suit:"H"}))).category, 9);
   assert.equal(evaluateFive([c(9),c(9,"H"),c(9,"D"),c(9,"C"),c(2)]).category, 7);
@@ -48,7 +48,7 @@ test("Poker compares kickers and split-pot equal hands correctly", () => {
 
 test("Texas Hold'em selects the best five of seven and rejects duplicate cards", () => {
   const hand = evaluateHoldem([c(14),c(13),c(12),c(11),c(10),c(2,"H"),c(3,"D")]);
-  assert.equal(hand.category, 4);
+  assert.equal(hand.category, 9);
   assert.throws(() => evaluateHoldem([c(14),c(14),c(12),c(11),c(10),c(2,"H"),c(3,"D")]), /Duplicate/);
   assert.throws(() => evaluateHoldem([c(14),c(13),c(12),c(11),c(10)]), /seven/);
 });
