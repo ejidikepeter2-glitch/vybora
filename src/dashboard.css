@@ -1915,3 +1915,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-arcade-winner-row small{color:var(--vy-muted);font-size:12px}
 .vy-arcade-winner-row>strong{white-space:nowrap;color:var(--vy-accent);font-size:14px;font-weight:800}
 .vy-arcade-result-foot{display:block;margin-top:8px;color:var(--vy-muted);font-size:12px;line-height:1.55}
+
+
+/* Dedicated wallet page: inherits the active VYBORA light/dark theme. */
+.vy-wallet-page{display:grid;gap:18px;color:var(--vy-text);background:var(--vy-bg);min-width:0}
+.vy-wallet-page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px;background:var(--vy-card);border:1px solid var(--vy-line);border-radius:20px;color:var(--vy-text);box-shadow:var(--vy-shadow)}
+.vy-wallet-page-head>div>span{font-size:10px;letter-spacing:1.5px;font-weight:850;color:var(--vy-accent)}
+.vy-wallet-page-head h2{font:800 27px Manrope,sans-serif;margin:7px 0;color:var(--vy-text)}
+.vy-wallet-page-head p,.vy-wallet-security-note{font-size:12px;line-height:1.7;color:var(--vy-muted);margin:0}
+.vy-wallet-page-head>svg{color:var(--vy-accent);flex-shrink:0}
+.vy-wallet-full-history{background:var(--vy-card);border:1px solid var(--vy-line);border-radius:18px;padding:20px;color:var(--vy-text)}
+.vy-wallet-full-history>b{display:block;color:var(--vy-text);margin-bottom:12px}
+.vy-wallet-open-button,.vy-wallet-back-profile{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:12px 15px;border:1px solid var(--vy-line);border-radius:12px;background:var(--vy-soft);color:var(--vy-text);font:700 12px 'DM Sans',sans-serif;cursor:pointer}
+.vy-wallet-open-button:hover,.vy-wallet-back-profile:hover{border-color:var(--vy-accent);color:var(--vy-accent)}
+.vy-wallet-back-profile{max-width:220px}
+html[data-theme=dark] .vy-wallet-page,html[data-theme=dark] .vy-wallet-page *{color-scheme:dark}
+html[data-theme=dark] .vy-wallet-page-head,html[data-theme=dark] .vy-wallet-full-history{background:var(--vy-card);color:var(--vy-text);border-color:var(--vy-line)}
+html[data-theme=dark] .vy-wallet-page-head h2,html[data-theme=dark] .vy-wallet-full-history>b{color:var(--vy-text)}
+@media(max-width:600px){.vy-wallet-page-head{padding:18px}.vy-wallet-page-head h2{font-size:23px}.vy-wallet-full-history{padding:15px}.vy-profile-wallet-transaction{gap:9px}.vy-profile-wallet-transaction>span:nth-child(2){min-width:0}}
