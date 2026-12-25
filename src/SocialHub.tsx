@@ -55,7 +55,7 @@ export default function SocialHub({section,user,onCall,onNavigate,searchQuery,in
  },[section,user.uid,profileTargetId]);
  useEffect(()=>{
   if(section!=="Profile")return;
-  let active=true,stop=()=>{};
+  let active=true,stop=()=>{},stopHistory=()=>{};
   setWalletLoading(true);setWalletError("");
   void (async()=>{
    const token=await user.getIdToken();
@@ -63,13 +63,18 @@ export default function SocialHub({section,user,onCall,onNavigate,searchQuery,in
    const payload=await response.json();
    if(!response.ok)throw new Error(payload.error||"Could not load wallet.");
    if(!active)return;
+   setWallet({ecoinBalance:Number(payload.ecoinBalance||0),egoldBalance:Number(payload.egoldBalance||0),transactions:Array.isArray(payload.transactions)?payload.transactions:[]});
+   setWalletLoading(false);
    stop=onSnapshot(doc(db,"wallets",user.uid),snap=>{
     const data=snap.data()||{};
-    setWallet({ecoinBalance:Number(data.ecoinBalance||0),egoldBalance:Number(data.egoldBalance||0),transactions:Array.isArray(payload.transactions)?payload.transactions:[]});
-    setWalletLoading(false);
+    setWallet(current=>({...current,ecoinBalance:Number(data.ecoinBalance||0),egoldBalance:Number(data.egoldBalance||0),transactions:current?.transactions||[]}));
    },error=>{setWalletError(error.message);setWalletLoading(false);});
+   stopHistory=onSnapshot(query(collection(db,"walletTransactions"),where("userId","==",user.uid),limit(25)),snap=>{
+    const transactions=snap.docs.map(d=>{const item=d.data();return {id:d.id,currency:item.currency,amount:Number(item.amount||0),balanceAfter:Number(item.balanceAfter||0),feature:item.feature,type:item.type,description:item.description,createdAt:stamp(item.createdAt)||null};}).sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+    setWallet(current=>current?{...current,transactions}:current);
+   },error=>setWalletError(error.message));
   })().catch(error=>{if(active){setWalletError(error instanceof Error?error.message:"Could not load wallet.");setWalletLoading(false);}});
-  return()=>{active=false;stop();};
+  return()=>{active=false;stop();stopHistory();};
  },[section,user.uid]);
  useEffect(()=>{if(!gameStarted||gameDone)return;const id=window.setInterval(()=>setSeconds(s=>s+1),1000);return()=>window.clearInterval(id);},[gameStarted,gameDone]);
  async function notify(receiverId:string,type:string,title:string,body:string,link:string){if(!receiverId||receiverId===user.uid)return;const ref=await addDoc(collection(db,"notifications"),{receiverId,actorId:user.uid,actorName:display(user),type,title,body,link,read:false,createdAt:serverTimestamp()});void sendVyboraPush(ref.id,user);}
