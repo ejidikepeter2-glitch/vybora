@@ -164,13 +164,15 @@ export function applyPokerAction(state:PokerBettingState, uid:string, action:Pok
   const paid=actor.committed-state.seats[state.turn].committed;
   const pot=state.pot+paid;
   const currentBet=Math.max(state.currentBet,actor.committed);
+  const raiseSize=currentBet-state.currentBet;
+  const minRaise=raiseSize>0?Math.max(state.minRaise,raiseSize):state.minRaise;
   const live=seats.filter(s=>!s.folded);
-  if(live.length===1)return{state:{...state,seats,pot,currentBet,street:"showdown"},roundComplete:true};
+  if(live.length===1)return{state:{...state,seats,pot,currentBet,minRaise,street:"showdown"},roundComplete:true};
   let next=-1;
   for(let step=1;step<=seats.length;step++){
     const index=(state.turn+step)%seats.length,seat=seats[index];
     if(!seat.folded&&!seat.allIn&&(!seat.acted||seat.committed<currentBet)){next=index;break;}
   }
   const roundComplete=next===-1;
-  return{state:{...state,seats,pot,currentBet,turn:roundComplete?state.turn:next,street:roundComplete?"showdown":state.street},roundComplete};
+  return{state:{...state,seats,pot,currentBet,minRaise,turn:roundComplete?state.turn:next,street:roundComplete?"showdown":state.street},roundComplete};
 }
