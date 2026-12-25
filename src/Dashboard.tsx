@@ -40,7 +40,7 @@ function PostComments({post,user,timeLabel,onBack}:{post:Post;user:User;timeLabe
 }
 export default function Dashboard({user}:{user:User}){
  const [active,setActive]=useState("Home"),[selectedPost,setSelectedPost]=useState<Post|null>(null),[drawer,setDrawer]=useState(false),[profileMenu,setProfileMenu]=useState(false),[activeCall,setActiveCall]=useState<ActiveCall|null>(null),[unreadCount,setUnreadCount]=useState(0),[dark,setDark]=useState(()=>localStorage.getItem("vybora-theme")==="dark"),[draft,setDraft]=useState(""),[posts,setPosts]=useState<Post[]>([]),[loading,setLoading]=useState(true),[publishing,setPublishing]=useState(false),[feedError,setFeedError]=useState(""),[selectedFile,setSelectedFile]=useState<File|null>(null),[globalSearch,setGlobalSearch]=useState("");
- const fileInput=useRef<HTMLInputElement>(null),initials=(user.displayName||user.email||"V").trim().slice(0,1).toUpperCase(),displayName=user.displayName||user.email?.split("@")[0]||"Your profile";
+ const fileInput=useRef<HTMLInputElement>(null),displayName=user.displayName||user.email?.split("@")[0]||"Your profile";
  useEffect(()=>{document.documentElement.dataset.theme=dark?"dark":"light";localStorage.setItem("vybora-theme",dark?"dark":"light");},[dark]);
  useEffect(()=>{const sync=()=>setDark(document.documentElement.dataset.theme==="dark");window.addEventListener("vybora-theme-change",sync);return()=>window.removeEventListener("vybora-theme-change",sync);},[]);
  useEffect(()=>{void getDoc(doc(db,"profiles",user.uid)).then(s=>{if(!s.exists())return setDoc(doc(db,"profiles",user.uid),{userId:user.uid,displayName,bio:"",location:"",updatedAt:serverTimestamp()});}).catch(e=>setFeedError(e.message));},[user.uid]);
