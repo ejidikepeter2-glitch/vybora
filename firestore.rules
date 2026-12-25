@@ -136,7 +136,8 @@ service cloud.firestore {
         && (!('website' in request.resource.data) || (request.resource.data.website is string && request.resource.data.website.size() <= 200))
         && (!('occupation' in request.resource.data) || (request.resource.data.occupation is string && request.resource.data.occupation.size() <= 100))
         && (!('education' in request.resource.data) || (request.resource.data.education is string && request.resource.data.education.size() <= 120))
-        && (!('interests' in request.resource.data) || (request.resource.data.interests is string && request.resource.data.interests.size() <= 250))\n        && (!('avatarUrl' in request.resource.data) || (request.resource.data.avatarUrl is string && request.resource.data.avatarUrl.size() <= 2048 && request.resource.data.avatarUrl.matches('https://ik\\\\.imagekit\\\\.io/.*')));
+        && (!('interests' in request.resource.data) || (request.resource.data.interests is string && request.resource.data.interests.size() <= 250))
+        && (!('avatarUrl' in request.resource.data) || (request.resource.data.avatarUrl is string && request.resource.data.avatarUrl.size() <= 2048 && request.resource.data.avatarUrl.matches('https://ik\\.imagekit\\.io/.*')));
       allow delete: if signedIn() && userId == request.auth.uid;
     }
 
