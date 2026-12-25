@@ -12,13 +12,18 @@ export default async function handler(req:any,res:any){
     const ref=db.collection("wallets").doc(decoded.uid);
     await db.runTransaction(async tx=>{
       const snap=await tx.get(ref);
-      if(!snap.exists){
-        tx.create(ref,{userId:decoded.uid,ecoinBalance:0,egoldBalance:0,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
-      }
+      if(!snap.exists) tx.create(ref,{userId:decoded.uid,ecoinBalance:0,egoldBalance:0,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
     });
-    const snap=await ref.get();
+    const [snap,history]=await Promise.all([
+      ref.get(),
+      db.collection("walletTransactions").where("userId","==",decoded.uid).orderBy("createdAt","desc").limit(25).get()
+    ]);
     const data=snap.data()||{};
-    return json(200,{userId:decoded.uid,ecoinBalance:Number(data.ecoinBalance||0),egoldBalance:Number(data.egoldBalance||0)});
+    const transactions=history.docs.map((doc:any)=>{
+      const item=doc.data();
+      return {id:doc.id,currency:item.currency,amount:Number(item.amount||0),balanceAfter:Number(item.balanceAfter||0),feature:item.feature,type:item.type,description:item.description,referenceId:item.referenceId||null,createdAt:item.createdAt?.toMillis?.()||null};
+    });
+    return json(200,{userId:decoded.uid,ecoinBalance:Number(data.ecoinBalance||0),egoldBalance:Number(data.egoldBalance||0),transactions});
   }catch(error:any){
     const status=error?.code==="auth/id-token-expired"||error?.code==="auth/argument-error"?401:500;
     console.error("wallet read error",error);
