@@ -5,7 +5,7 @@ import {signOut,type User} from "firebase/auth";
 import {auth,db} from "./firebase";
 import {uploadVyboraMedia} from "./imagekit";
 import {enableVyboraPush,sendVyboraPush} from "./push";
-import {Send,UserPlus,Check,Save,ShieldAlert,Image as ImageIcon,Video,Users,MessageCircle,Compass,Camera,Clapperboard,Gamepad2,Bell,Bookmark,Settings,ShieldCheck,Plus,X,Clock3,Search,Phone,Video as VideoIcon,CheckCheck,RotateCcw} from "lucide-react";
+import {Send,UserPlus,Check,Save,ShieldAlert,Image as ImageIcon,Video,Users,MessageCircle,Compass,Camera,Clapperboard,Bell,Bookmark,Settings,ShieldCheck,Plus,X,Clock3,Search,Phone,Video as VideoIcon,CheckCheck,RotateCcw} from "lucide-react";
 type Item={id:string;[k:string]:any};
 type PublicProfile={id:string;userId:string;displayName:string;bio?:string;location?:string;[k:string]:any};
 const display=(u:User)=>u.displayName||u.email?.split("@")[0]||"VYBORA member";
