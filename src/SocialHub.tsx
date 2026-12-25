@@ -5,7 +5,7 @@ import {signOut,updateProfile,type User} from "firebase/auth";
 import {auth,db} from "./firebase";
 import {uploadVyboraMedia} from "./imagekit";
 import {enableVyboraPush,sendVyboraPush} from "./push";
-import {Send,UserPlus,Check,Eye,Save,ShieldAlert,Image as ImageIcon,Video,Users,MessageCircle,Compass,Camera,Clapperboard,Bell,Bookmark,Settings,ShieldCheck,Plus,X,Clock3,Search,Phone,Video as VideoIcon,PhoneCall,Info,CheckCheck,RotateCcw,Sun,Moon} from "lucide-react";
+import {Send,UserPlus,Check,Eye,Save,ShieldAlert,Image as ImageIcon,Video,Users,MessageCircle,Compass,Camera,Clapperboard,Bell,Bookmark,Settings,ShieldCheck,Plus,X,Clock3,Search,Phone,Video as VideoIcon,PhoneCall,Info,CheckCheck,RotateCcw,Sun,Moon,Wallet,Coins} from "lucide-react";
 import ProfileAvatar from "./ProfileAvatar";
 import CommunityHub from "./CommunityHub";
 import ArcadeHub from "./ArcadeHub";
@@ -18,6 +18,7 @@ export default function SocialHub({section,user,onCall,onNavigate,searchQuery,in
  const [items,setItems]=useState<Item[]>([]),[text,setText]=useState(""),[err,setErr]=useState(""),[note,setNote]=useState(""),[busy,setBusy]=useState(false),[admin,setAdmin]=useState(false),[profile,setProfile]=useState({displayName:display(user),bio:"",location:"",website:"",occupation:"",education:"",interests:"",avatarUrl:""}),[file,setFile]=useState<File|null>(null),[messageFile,setMessageFile]=useState<File|null>(null);
  const [people,setPeople]=useState<PublicProfile[]>([]),[peopleSearch,setPeopleSearch]=useState(""),[follows,setFollows]=useState<Item[]>([]),[followers,setFollowers]=useState<Item[]>([]),[profileFollowerCount,setProfileFollowerCount]=useState(0),[profileFollowingCount,setProfileFollowingCount]=useState(0),[messages,setMessages]=useState<Item[]>([]),[peer,setPeer]=useState<PublicProfile|null>(null),[chatText,setChatText]=useState(""),[notifications,setNotifications]=useState<Item[]>([]);
  const [profilePostCount,setProfilePostCount]=useState(0),[messageSearch,setMessageSearch]=useState(""),[messageFilter,setMessageFilter]=useState<"all"|"unread">("all"),[discoverFilter,setDiscoverFilter]=useState<"all"|"people"|"creators"|"withBio">("all"),[menuSearch,setMenuSearch]=useState(""),[cards,setCards]=useState<number[]>([]),[picked,setPicked]=useState<number[]>([]),[matched,setMatched]=useState<number[]>([]),[moves,setMoves]=useState(0),[seconds,setSeconds]=useState(0),[gameStarted,setGameStarted]=useState(false),[gameDone,setGameDone]=useState(false),[scoreSaving,setScoreSaving]=useState(false),[activeGame,setActiveGame]=useState<"catalogue"|"memory-match">("catalogue");
+ const [wallet,setWallet]=useState<{ecoinBalance:number;egoldBalance:number}|null>(null),[walletLoading,setWalletLoading]=useState(false),[walletError,setWalletError]=useState("");
  const [profileTab,setProfileTab]=useState<"Posts"|"Media"|"Badges"|"Info">("Posts"),[profileSettingsOpen,setProfileSettingsOpen]=useState(false),[dark,setDark]=useState(()=>document.documentElement.dataset.theme==="dark");
   const [notificationFilter,setNotificationFilter]=useState<"all"|"unread"|"mentions">("all");
  const [friendTab,setFriendTab]=useState<"suggestions"|"friends"|"followers"|"following">("suggestions"),[selectedProfileView,setSelectedProfileView]=useState<PublicProfile|null>(null);
@@ -52,6 +53,24 @@ export default function SocialHub({section,user,onCall,onNavigate,searchQuery,in
    if(section==="UserProfile"&&profileTargetId){getDoc(doc(db,"profiles",profileTargetId)).then(s=>{if(s.exists())setSelectedProfileView({id:s.id,userId:s.id,...s.data()} as PublicProfile);else setErr("This profile could not be found.");}).catch(e=>setErr("Could not load this profile: "+e.message));listen(query(collection(db,"posts"),where("authorId","==",profileTargetId)),setItems);listen(query(collection(db,"follows"),where("followingId","==",profileTargetId)),rows=>setProfileFollowerCount(rows.length));listen(query(collection(db,"follows"),where("followerId","==",profileTargetId)),rows=>setProfileFollowingCount(rows.length));listen(query(collection(db,"follows"),where("followerId","==",user.uid)),setFollows);}
   return()=>stops.forEach(stop=>stop());
  },[section,user.uid,profileTargetId]);
+ useEffect(()=>{
+  if(section!=="Profile")return;
+  let active=true,stop=()=>{};
+  setWalletLoading(true);setWalletError("");
+  void (async()=>{
+   const token=await user.getIdToken();
+   const response=await fetch("/api/wallet",{method:"GET",headers:{Authorization:"Bearer "+token}});
+   const payload=await response.json();
+   if(!response.ok)throw new Error(payload.error||"Could not load wallet.");
+   if(!active)return;
+   stop=onSnapshot(doc(db,"wallets",user.uid),snap=>{
+    const data=snap.data()||{};
+    setWallet({ecoinBalance:Number(data.ecoinBalance||0),egoldBalance:Number(data.egoldBalance||0)});
+    setWalletLoading(false);
+   },error=>{setWalletError(error.message);setWalletLoading(false);});
+  })().catch(error=>{if(active){setWalletError(error instanceof Error?error.message:"Could not load wallet.");setWalletLoading(false);}});
+  return()=>{active=false;stop();};
+ },[section,user.uid]);
  useEffect(()=>{if(!gameStarted||gameDone)return;const id=window.setInterval(()=>setSeconds(s=>s+1),1000);return()=>window.clearInterval(id);},[gameStarted,gameDone]);
  async function notify(receiverId:string,type:string,title:string,body:string,link:string){if(!receiverId||receiverId===user.uid)return;const ref=await addDoc(collection(db,"notifications"),{receiverId,actorId:user.uid,actorName:display(user),type,title,body,link,read:false,createdAt:serverTimestamp()});void sendVyboraPush(ref.id,user);}
  async function act(fn:()=>Promise<unknown>,successMessage="Saved successfully."){setBusy(true);setErr("");setNote("");try{await fn();setText("");setFile(null);if(fileRef.current)fileRef.current.value="";setNote(successMessage);}catch(e){setErr(e instanceof Error?e.message:"Action failed.");}finally{setBusy(false);}}
@@ -100,6 +119,15 @@ export default function SocialHub({section,user,onCall,onNavigate,searchQuery,in
    <div className="vy-profile-cover"><ProfileAvatar userId={user.uid} photoURL={profile.avatarUrl||user.photoURL} name={profile.displayName||display(user)} className="vy-profile-avatar"/></div>
    <div className="vy-profile-summary">
     <div className="vy-profile-identity"><div><h2>{profile.displayName||display(user)}</h2><p>@{(user.email||"member").split("@")[0]}</p><small><span className="vy-online-dot"/> Online</small></div><button className="vy-profile-settings-icon" type="button" aria-label="Profile settings" title="Settings" onClick={()=>setProfileSettingsOpen(v=>!v)}><Settings/></button></div>
+    <section className="vy-profile-wallet" aria-label="Your wallet">
+     <div className="vy-profile-wallet-head"><div className="vy-profile-wallet-title"><span className="vy-profile-wallet-icon"><Wallet size={19}/></span><div><b>My Wallet</b><small>Your VYBORA coin balances</small></div></div><span className="vy-profile-wallet-private">PRIVATE</span></div>
+     <div className="vy-profile-wallet-balances">
+      <div className="vy-profile-wallet-ecoin"><span><Coins size={15}/> Ecoin</span><strong>{walletLoading?"Loading…":wallet?wallet.ecoinBalance.toLocaleString():"—"}</strong><small>Used in Arcade games</small></div>
+      <div className="vy-profile-wallet-egold"><span><Coins size={15}/> Egold</span><strong>{walletLoading?"Loading…":wallet?wallet.egoldBalance.toLocaleString():"—"}</strong><small>Not used for game entry</small></div>
+     </div>
+     {walletError&&<small className="vy-profile-wallet-error">{walletError}</small>}
+     <p>Balances are private to you. Game transactions will be enabled only through secure server processing.</p>
+    </section>
     <div className="vy-profile-stats"><span><b>{profilePostCount}</b><small>Posts</small></span><span><b>{profileFollowerCount}</b><small>Followers</small></span><span><b>{follows.length}</b><small>Following</small></span><span><b>{profile.interests?profile.interests.split(",").filter(Boolean).length:0}</b><small>Interests</small></span></div>
     <div className="vy-profile-actions"><input ref={fileRef} type="file" accept="image/*" hidden onChange={async e=>{const chosen=e.target.files?.[0];if(!chosen)return;await act(async()=>{const up=await uploadVyboraMedia(chosen,user,"/vybora/profiles");await setDoc(doc(db,"profiles",user.uid),{avatarUrl:up.url,updatedAt:serverTimestamp()},{merge:true});await updateProfile(user,{photoURL:up.url});setProfile(p=>({...p,avatarUrl:up.url}));});}}/><button type="button" onClick={()=>fileRef.current?.click()}><Camera/> Update photo</button></div>
     {profileSettingsOpen&&<section className="vy-profile-settings-panel"><div className="vy-profile-settings-head"><b>Profile settings</b><button type="button" aria-label="Close settings" onClick={()=>setProfileSettingsOpen(false)}><X/></button></div><button type="button" onClick={()=>document.getElementById("vy-profile-edit")?.scrollIntoView({behavior:"smooth"})}>Edit profile information</button><button type="button" onClick={()=>onNavigate?.("Account security")}>Verify your email and account security</button></section>}
