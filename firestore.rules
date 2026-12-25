@@ -106,6 +106,22 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /savedPosts/{savedId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
+        && savedId == request.auth.uid + "_" + request.resource.data.postId
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly(["userId","postId","authorId","authorName","text","mediaUrl","mediaType","createdAt"])
+        && request.resource.data.postId is string
+        && request.resource.data.authorId is string
+        && request.resource.data.authorName is string
+        && request.resource.data.text is string
+        && request.resource.data.createdAt == request.time
+        && (!("mediaUrl" in request.resource.data) || (request.resource.data.mediaUrl is string && request.resource.data.mediaUrl.matches("https://ik\\\\.imagekit\\\\.io/.*") && request.resource.data.mediaType in ["image","video"]));
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow update: if false;
+    }
+
     match /profiles/{userId} {
       allow read: if signedIn();
       allow create, update: if signedIn() && userId == request.auth.uid
