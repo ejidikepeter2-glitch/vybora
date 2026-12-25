@@ -1,0 +1,23 @@
+/* Shared VYBORA responsive foundation; preserves component-specific layouts. */
+:root{--vy-viewport-width:100vw;--vy-viewport-height:100vh;--vy-page-gutter:clamp(12px,2vw,28px)}
+*,*::before,*::after{box-sizing:border-box}
+html,body,#root{width:100%;min-width:320px;max-width:100%;margin:0}
+html{min-height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:82px}
+body,#root{min-height:100vh;overflow-wrap:anywhere}
+img,video,canvas,svg,iframe{max-width:100%}img,video,canvas{height:auto}
+button,input,select,textarea{max-width:100%;font:inherit}input,select,textarea{min-width:0}
+:where(.vy-app,.vy-layout,.vy-main,.vy-left,.vy-right,.vy-page,.vy-content,.vy-panel,.vy-card,.vy-post,.vy-chat,.vy-chat-panel,.vy-message-list,.vy-conversation-list,.vy-profile-card,.vy-settings-panel){min-width:0;max-width:100%}
+:where(.vy-post,.vy-card,.vy-panel,.vy-right-card,.vy-composer){overflow-wrap:anywhere}
+:where(pre,table,.vy-table-wrap){max-width:100%;overflow-x:auto}
+:where(.vy-layout,.vy-main){width:100%}
+.vy-app{min-height:var(--vy-viewport-height,100vh);min-height:100svh}
+.vy-mobile-nav{padding-bottom:max(5px,env(safe-area-inset-bottom))}
+@media(max-width:720px){:root{--vy-page-gutter:12px}html{scroll-padding-top:68px}.vy-app{min-height:var(--vy-viewport-height,100vh);padding-bottom:calc(74px + env(safe-area-inset-bottom))}.vy-layout,.vy-main,.vy-feed,.vy-content,.vy-panel{min-width:0;width:100%;max-width:100%}:where(.vy-post,.vy-composer,.vy-empty,.vy-feature-panel){min-width:0;max-width:100%}:where(.vy-post-actions,.vy-compose-bottom,.vy-post-head){min-width:0;flex-wrap:wrap}:where(.vy-post-actions button,.vy-mobile-nav button){min-width:0}:where(.vy-mobile-nav button){flex:1 1 0}input,select,textarea{font-size:16px}}
+@media(min-width:721px) and (max-width:1180px){:root{--vy-page-gutter:18px}.vy-layout{min-width:0}}
+@media(orientation:landscape) and (max-height:560px){:where(.vy-menu,.vy-modal,.vy-dialog,.vy-popover,.vy-post-menu){max-height:calc(var(--vy-viewport-height,100vh) - 16px);overflow-y:auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+#vy-responsive-audit{position:fixed;z-index:2147483647;right:8px;bottom:8px;width:min(390px,calc(100vw - 16px));max-height:min(55vh,440px);overflow:auto;padding:12px;border:1px solid #8b78ff;border-radius:12px;background:#111827;color:#f9fafb;font:12px/1.45 ui-monospace,monospace;box-shadow:0 12px 40px #0008}
+#vy-responsive-audit strong{display:block;color:#d9d2ff;font-size:13px;margin-bottom:6px}
+#vy-responsive-audit .vy-audit-ok{color:#86efac}#vy-responsive-audit .vy-audit-issue{color:#fca5a5;margin:5px 0;overflow-wrap:anywhere}
+#vy-responsive-audit button{float:right;background:#374151;color:white;border:1px solid #6b7280;border-radius:7px;padding:3px 8px;min-height:0}
+.vy-responsive-warning{outline:2px solid #ef4444!important;outline-offset:-2px!important}

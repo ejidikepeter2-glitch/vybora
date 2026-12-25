@@ -2,6 +2,8 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './styles.css'
+import './responsive.css'
+import './responsive'
 
 function showStartupError(reason: unknown) {
   const root = document.getElementById('root')

@@ -5,6 +5,7 @@ on:
     branches:
       - feature/vybora-social-features-menu
       - feat/followers-reactions-post-controls
+      - feat/vybora-responsive-layout-system
   workflow_dispatch:
 
 permissions:
@@ -24,3 +25,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Type-check and build
         run: npm run build
+      - name: Install Chromium for responsive checks
+        run: npx playwright install --with-deps chromium
+      - name: Check mobile, tablet and desktop viewports
+        run: npm run test:responsive
