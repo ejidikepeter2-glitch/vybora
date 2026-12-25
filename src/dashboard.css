@@ -1498,3 +1498,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .vy-hub-messages .vy-messenger.has-peer .vy-chat-panel{display:flex}
  .vy-hub-messages .vy-chat-panel>header .vy-chat-back{display:none}
 }
+
+.vy-hub-messages .vy-conversation{position:relative}
+.vy-hub-messages .vy-conversation>span small{display:flex;align-items:center;gap:4px}
+.vy-hub-messages .vy-conversation>span small svg{flex:0 0 13px;color:var(--vy-accent)}
+.vy-hub-messages .vy-conversation>time{align-self:flex-start;margin-left:auto;color:var(--vy-muted);font-size:10px;white-space:nowrap}
+.vy-hub-messages .vy-unread-count{display:grid;place-items:center;min-width:19px;height:19px;margin-left:3px;padding:0 5px;border-radius:20px;background:var(--vy-accent);color:white;font-size:10px;font-weight:800;font-style:normal}
