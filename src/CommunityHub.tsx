@@ -3,11 +3,10 @@ import type {FormEvent} from "react";
 import {addDoc,arrayUnion,collection,doc,limit,onSnapshot,orderBy,query,serverTimestamp,updateDoc} from "firebase/firestore";
 import type {User} from "firebase/auth";
 import {db} from "./firebase";
-import {MessageCircle,Users,MessagesSquare,Image as ImageIcon,Send,Plus,ArrowLeft,Radio,Hash,PlayCircle} from "lucide-react";
+import {Users,MessagesSquare,Image as ImageIcon,Send,Plus,ArrowLeft,Radio,Hash,PlayCircle} from "lucide-react";
 import ProfileAvatar from "./ProfileAvatar";
 
 type Row={id:string;[key:string]:any};
-const nameOf=(u:User)=>u.displayName||u.email?.split("@")[0]||"VYBORA member";
 const dateOf=(v:any)=>{try{return v?.toDate?.().toLocaleString?.()||"Just now";}catch{return "Just now";}};
 
 export default function CommunityHub({section,user,onNavigate}:{section:string;user:User;onNavigate?:(section:string)=>void}){
@@ -15,7 +14,8 @@ export default function CommunityHub({section,user,onNavigate}:{section:string;u
  const [roomName,setRoomName]=useState(""),[roomAbout,setRoomAbout]=useState(""),[topicTitle,setTopicTitle]=useState(""),[topicBody,setTopicBody]=useState(""),[category,setCategory]=useState("General");
  const [activeRoom,setActiveRoom]=useState<Row|null>(null),[roomMessages,setRoomMessages]=useState<Row[]>([]),[roomDraft,setRoomDraft]=useState("");
  const [activeTopic,setActiveTopic]=useState<Row|null>(null),[comments,setComments]=useState<Row[]>([]),[commentDraft,setCommentDraft]=useState("");
- const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");\n const media=[...postMedia,...reelMedia].sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+ const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const media=[...postMedia,...reelMedia].sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
  useEffect(()=>{
   const stops:(()=>void)[]=[];
   const listen=(q:any,cb:(rows:Row[])=>void)=>stops.push(onSnapshot(q,s=>cb(s.docs.map((d:any)=>({id:d.id,...d.data()}))),e=>setError(e.message)));
@@ -31,7 +31,7 @@ export default function CommunityHub({section,user,onNavigate}:{section:string;u
  useEffect(()=>{if(!activeTopic){setComments([]);return;}return onSnapshot(query(collection(db,"forumTopics",activeTopic.id,"comments"),orderBy("createdAt","asc"),limit(100)),s=>setComments(s.docs.map(d=>({id:d.id,...d.data()}))),e=>setError(e.message));},[activeTopic?.id]);
  async function run(fn:()=>Promise<unknown>,message:string){setBusy(true);setError("");setNotice("");try{await fn();setNotice(message);}catch(e){setError(e instanceof Error?e.message:"Could not complete that action.");}finally{setBusy(false);}}
  async function createRoom(e:FormEvent){e.preventDefault();if(!roomName.trim())return;await run(async()=>{await addDoc(collection(db,"communityRooms"),{name:roomName.trim().slice(0,60),description:roomAbout.trim().slice(0,240),category,createdBy:user.uid,createdByName:nameOf(user),members:[user.uid],memberCount:1,createdAt:serverTimestamp()});setRoomName("");setRoomAbout("");},"Your public room has been created.");}
- async function joinRoom(room:Row){await run(()=>updateDoc(doc(db,"communityRooms",room.id),{members:arrayUnion(user.uid),memberCount:(room.members||[]).includes(user.uid)?(room.memberCount||1):(room.memberCount||1)+1}),"You joined the room.");setActiveRoom(room);}
+ async function joinRoom(room:Row){await run(()=>updateDoc(doc(db,"communityRooms",room.id),{members:arrayUnion(user.uid),memberCount:(room.memberCount||1)+1}),"You joined the room.");setActiveRoom({...room,members:[...(room.members||[]),user.uid],memberCount:(room.memberCount||1)+1});}
  async function sendRoom(e:FormEvent){e.preventDefault();if(!activeRoom||!roomDraft.trim())return;const body=roomDraft.trim();await run(async()=>{await addDoc(collection(db,"communityRooms",activeRoom.id,"messages"),{authorId:user.uid,authorName:nameOf(user),text:body,createdAt:serverTimestamp()});setRoomDraft("");},"");}
  async function createTopic(e:FormEvent){e.preventDefault();if(!topicTitle.trim()||!topicBody.trim())return;await run(async()=>{await addDoc(collection(db,"forumTopics"),{title:topicTitle.trim().slice(0,120),body:topicBody.trim().slice(0,5000),category,authorId:user.uid,authorName:nameOf(user),createdAt:serverTimestamp(),replyCount:0});setTopicTitle("");setTopicBody("");},"Your discussion has been published.");}
  async function addComment(e:FormEvent){e.preventDefault();if(!activeTopic||!commentDraft.trim())return;const body=commentDraft.trim();await run(()=>addDoc(collection(db,"forumTopics",activeTopic.id,"comments"),{authorId:user.uid,authorName:nameOf(user),text:body,createdAt:serverTimestamp()}),"Reply posted.");setCommentDraft("");}
