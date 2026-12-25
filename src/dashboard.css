@@ -967,3 +967,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .vy-notifications-page>.vy-notification>.vy-avatar{width:40px;height:40px;flex-basis:40px}
  .vy-comment .vy-avatar{width:34px;height:34px;flex-basis:34px}
 }
+
+
+/* Menu page: keep the complete final section and sign-out action comfortably reachable */
+.vy-menu-page{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;width:100%;min-width:0;padding-bottom:calc(34px + env(safe-area-inset-bottom));}
+.vy-menu-page .vy-menu-group{margin:0;min-width:0;}
+.vy-menu-page .vy-appearance-group{padding:12px 14px;border:1px solid var(--vy-line);border-radius:16px;background:var(--vy-card);}
+.vy-menu-page .vy-appearance-group h3{margin:2px 0 10px;color:var(--vy-muted);font-size:11px;letter-spacing:.8px;}
+.vy-menu-page .vy-theme-setting{display:flex;align-items:center;gap:12px;min-height:62px;padding:6px 2px;}
+.vy-menu-page .vy-theme-setting>span:nth-child(2){flex:1;min-width:0;display:grid;gap:4px;}
+.vy-menu-page .vy-theme-setting small{color:var(--vy-muted);font-size:11px;}
+.vy-menu-page .vy-menu-signout{margin:2px 0 12px;min-height:50px;}
+@media(max-width:720px){.vy-menu-page{padding:0 0 calc(42px + env(safe-area-inset-bottom))!important;gap:13px;}.vy-menu-page .vy-menu-signout{margin-bottom:18px;}}
