@@ -8,7 +8,7 @@ import {sendVyboraPush} from "./push";
 const SocialHub=lazy(()=>import("./SocialHub"));
 const CallCenter=lazy(()=>import("./CallCenter").then(m=>({default:m.CallCenter})));
 import type {ActiveCall} from "./CallCenter";
-import {Home,Compass,Users,MessageCircle,Bell,Bookmark,UserRound,Settings,Search,Plus,Image,Send,LogOut,Sun,Moon,ChevronDown,MessageSquare,Share2,MoreHorizontal,Globe2,ShieldCheck,Menu as MenuIcon,Clapperboard,X,Camera,Grid3X3,Video} from "lucide-react";
+import {Home,Compass,Users,MessageCircle,Bell,Bookmark,UserRound,Settings,Search,Plus,Image,Send,LogOut,Sun,Moon,ChevronDown,MessageSquare,Share2,MoreHorizontal,Globe2,ShieldCheck,Menu as MenuIcon,Clapperboard,X,Camera,Video} from "lucide-react";
 import "./dashboard.css";
 type Post={id:string;authorId:string;authorName:string;text:string;mediaUrl?:string;mediaType?:"image"|"video";createdAt?:{toDate?:()=>Date}|null};
 const nav=[["Home",Home],["Discover",Compass],["Explore",Compass],["Friends",Users],["Messages",MessageCircle],["Notifications",Bell],["Stories",Camera],["Reels",Clapperboard],["Saved",Bookmark],["Profile",UserRound]] as const;
