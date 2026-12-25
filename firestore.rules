@@ -48,7 +48,7 @@ service cloud.firestore {
         && request.resource.data.authorName.size() <= 80;
 
       allow delete: if signedIn()
-        && resource.data.authorId == request.auth.uid;
+        && (resource.data.authorId == request.auth.uid || isAdmin());
     }
 
     match /posts/{postId}/likes/{likeId} {
