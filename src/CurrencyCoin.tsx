@@ -1,4 +1,3 @@
-import type {HTMLAttributes} from "react";
 type Currency="ecoin"|"egold";
 export default function CurrencyCoin({currency,size="md",className=""}:{currency:Currency;size?:"sm"|"md"|"lg"|"xl";className?:string}){
  const label=currency==="ecoin"?"Ecoin":"Egold";
