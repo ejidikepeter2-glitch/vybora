@@ -101,3 +101,76 @@ export function evaluateHoldem(cards:PokerCard[]):PokerHand {
 export function comparePokerHands(a:PokerHand,b:PokerHand):number {
   return a.category-b.category||compareVector(a.tiebreak,b.tiebreak);
 }
+
+
+export type PokerAction = "check" | "call" | "bet" | "raise" | "fold" | "all-in";
+export type PokerSeat = {
+  uid: string;
+  stack: number;
+  committed: number;
+  folded: boolean;
+  allIn: boolean;
+  acted: boolean;
+};
+export type PokerBettingState = {
+  seats: PokerSeat[];
+  turn: number;
+  currentBet: number;
+  minRaise: number;
+  pot: number;
+  street: "preflop" | "flop" | "turn" | "river" | "showdown";
+};
+export type PokerActionResult = { state: PokerBettingState; roundComplete: boolean };
+
+function validChipAmount(value:number):boolean {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+/** Apply one authenticated seat's action to a server-owned betting state. Amounts are total street contributions for bet/raise. */
+export function applyPokerAction(state:PokerBettingState, uid:string, action:PokerAction, amount=0):PokerActionResult {
+  if (!state || !Array.isArray(state.seats) || state.seats.length < 2 || state.seats.length > 9) throw new Error("A table must contain two to nine seats.");
+  if (!Number.isInteger(state.turn) || state.turn < 0 || state.turn >= state.seats.length) throw new Error("Invalid action turn.");
+  if (state.street === "showdown") throw new Error("The hand is already at showdown.");
+  if (!validChipAmount(state.currentBet) || !validChipAmount(state.minRaise) || !validChipAmount(state.pot)) throw new Error("Invalid betting state.");
+  const seats=state.seats.map(s=>({...s}));
+  const actor=seats[state.turn];
+  if (actor.uid !== uid) throw new Error("It is not your turn.");
+  if (actor.folded || actor.allIn || actor.stack <= 0) throw new Error("This player cannot act.");
+  if (!validChipAmount(amount)) throw new Error("Invalid chip amount.");
+  const owed=Math.max(0,state.currentBet-actor.committed);
+  if (action==="fold") actor.folded=true;
+  else if (action==="check") {
+    if (owed!==0) throw new Error("You cannot check while facing a bet.");
+  } else if (action==="call") {
+    if (owed===0) throw new Error("There is no bet to call.");
+    const paid=Math.min(owed,actor.stack); actor.stack-=paid; actor.committed+=paid; actor.acted=true;
+    if(actor.stack===0)actor.allIn=true;
+  } else if (action==="bet" || action==="raise") {
+    if (amount<=state.currentBet || amount<=actor.committed) throw new Error("Bet or raise must exceed the current bet.");
+    if (state.currentBet===0 && action!=="bet") throw new Error("Use bet when no bet has been made.");
+    if (state.currentBet>0 && action!=="raise") throw new Error("Use raise when facing an existing bet.");
+    const increase=amount-state.currentBet;
+    if (state.currentBet>0 && increase<state.minRaise && amount-actor.committed!==actor.stack) throw new Error("Raise is below the minimum raise.");
+    const payment=amount-actor.committed;
+    if(payment>actor.stack)throw new Error("Bet exceeds the player's remaining stack.");
+    actor.stack-=payment;actor.committed=amount;actor.acted=true;if(actor.stack===0)actor.allIn=true;
+    for(let i=0;i<seats.length;i++)if(i!==state.turn&&!seats[i].folded&&!seats[i].allIn)seats[i].acted=false;
+  } else if(action==="all-in") {
+    if(actor.stack<=0)throw new Error("No chips remain.");
+    const total=actor.committed+actor.stack,wasRaise=total>state.currentBet;
+    actor.committed=total;actor.stack=0;actor.allIn=true;actor.acted=true;
+    if(wasRaise)for(let i=0;i<seats.length;i++)if(i!==state.turn&&!seats[i].folded&&!seats[i].allIn)seats[i].acted=false;
+  } else throw new Error("Unknown poker action.");
+  const paid=actor.committed-state.seats[state.turn].committed;
+  const pot=state.pot+paid;
+  const currentBet=Math.max(state.currentBet,actor.committed);
+  const live=seats.filter(s=>!s.folded);
+  if(live.length===1)return{state:{...state,seats,pot,currentBet,street:"showdown"},roundComplete:true};
+  let next=-1;
+  for(let step=1;step<=seats.length;step++){
+    const index=(state.turn+step)%seats.length,seat=seats[index];
+    if(!seat.folded&&!seat.allIn&&(!seat.acted||seat.committed<currentBet)){next=index;break;}
+  }
+  const roundComplete=next===-1;
+  return{state:{...state,seats,pot,currentBet,turn:roundComplete?state.turn:next,street:roundComplete?"showdown":state.street},roundComplete};
+}
