@@ -571,3 +571,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-page-head>div:last-child{min-width:0}
 .vy-page-head h2{overflow-wrap:anywhere}
 @media(max-width:760px){.vy-page-head{padding:14px 15px}.vy-page-head p{max-width:100%;line-height:1.45}}
+
+.vy-saved-list{display:grid;gap:12px;padding:14px 0}
+.vy-saved-card{display:flex;gap:13px;overflow:hidden;padding:13px;border:1px solid var(--vy-line);border-radius:16px;background:var(--vy-card)}
+.vy-saved-card>img,.vy-saved-card>video{width:104px;height:104px;flex:0 0 104px;object-fit:cover;border-radius:12px;background:var(--vy-bg)}
+.vy-saved-card>div{min-width:0;align-self:center}
+.vy-saved-card b{font-size:13px}.vy-saved-card p{margin:5px 0;color:var(--vy-text);font-size:12px;line-height:1.5;overflow-wrap:anywhere}.vy-saved-card small{color:var(--vy-muted);font-size:10px}
