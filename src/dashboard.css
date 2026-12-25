@@ -1776,6 +1776,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @media(max-width:600px){.vy-games-heading{padding:18px;border-radius:15px}.vy-games-heading-icon{width:58px;height:58px;font-size:32px}.vy-game-card-art{height:155px}.vy-games-leaderboard{padding:13px}}
 
 
+/* Arcade theme bridge: use the same live VYBORA theme tokens as the rest of the app. */
+.vy-arcade{--text:var(--vy-text);--card:var(--vy-card);--border:var(--vy-line);--line:var(--vy-line);--surface:var(--vy-bg);--muted:var(--vy-muted);--accent:var(--vy-accent);--panel:var(--vy-card);color:var(--vy-text)}
+.vy-arcade .vy-arcade-player-cards i{background:var(--vy-card);color:var(--vy-text);border-color:var(--vy-line)}
+.vy-arcade .vy-arcade-result{background:color-mix(in srgb,#15956f 15%,var(--vy-card));color:var(--vy-text);border:1px solid color-mix(in srgb,#15956f 28%,var(--vy-line))}
+.vy-arcade .vy-arcade-notice{background:color-mix(in srgb,#3b82f6 13%,var(--vy-card));color:var(--vy-text);border:1px solid var(--vy-line)}
+.vy-arcade .vy-arcade-my-entry{align-items:flex-start;flex-wrap:wrap}
+.vy-arcade .vy-arcade-my-entry>span{flex:1;min-width:180px}
+.vy-arcade .vy-arcade-add-card{width:100%;justify-content:center;margin-top:4px}
+.vy-profile-settings-head>div{display:grid;gap:3px}
+.vy-profile-settings-head>div small{font-size:11px;color:var(--vy-muted)}
+.vy-profile-admin-settings{display:grid;gap:12px;margin-top:8px;padding:14px;border:1px solid color-mix(in srgb,var(--vy-accent) 40%,var(--vy-line));border-radius:13px;background:var(--vy-card);color:var(--vy-text)}
+.vy-profile-admin-settings-copy{display:flex;align-items:flex-start;gap:10px}
+.vy-profile-admin-settings-copy>span{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;background:var(--vy-soft);color:var(--vy-accent)}
+.vy-profile-admin-settings-copy>div{display:grid;gap:4px;min-width:0}
+.vy-profile-admin-settings-copy b{font-size:13px;color:var(--vy-text)}
+.vy-profile-admin-settings-copy small{font-size:11px;line-height:1.45;color:var(--vy-muted)}
+.vy-profile-settings-panel .vy-profile-admin-settings>button{min-height:42px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border:0;border-radius:10px;background:var(--vy-accent);color:#fff;font-size:12px;font-weight:800}
+@media(max-width:520px){.vy-profile-admin-settings{padding:12px}.vy-profile-settings-panel{padding:11px}}
+
 /* VYBORA Arcade */
 .vy-arcade{display:grid;gap:20px;max-width:1120px;margin:0 auto;padding:4px 0 32px;color:var(--text,#18212f)}
 .vy-arcade-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;min-height:178px;padding:28px 30px;border-radius:24px;background:radial-gradient(circle at 82% 15%,rgba(45,212,191,.22),transparent 30%),linear-gradient(125deg,#101d2b,#183d3a 58%,#102b32);color:#f8fafc}
@@ -1871,3 +1890,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-admin-rewards button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:12px;padding:13px;background:var(--accent,#635bff);color:white;font-weight:700}
 .vy-admin-rewards button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:560px){.vy-admin-rewards{padding:14px}.vy-admin-reward-fields{grid-template-columns:1fr}}
+
+
+/* Arcade surfaces follow the selected site theme, including the game headers. */
+.vy-arcade .vy-arcade-hero{background:radial-gradient(circle at 86% 12%,color-mix(in srgb,var(--vy-accent) 14%,transparent),transparent 34%),var(--vy-card);border:1px solid var(--vy-line);color:var(--vy-text)}
+.vy-arcade .vy-arcade-hero h1{color:var(--vy-text)}
+.vy-arcade .vy-arcade-hero p{color:var(--vy-muted)}
+.vy-arcade .vy-arcade-kicker,.vy-arcade .vy-arcade-welcome{color:var(--vy-accent)}
+.vy-arcade .vy-arcade-hero-mark{color:var(--vy-soft);text-shadow:none}
+.vy-arcade .vy-arcade-detail-heading{background:radial-gradient(circle at 88% 15%,color-mix(in srgb,var(--vy-accent) 14%,transparent),transparent 36%),var(--vy-card);border:1px solid var(--vy-line);color:var(--vy-text)}
+.vy-arcade .vy-arcade-detail-heading h2{color:var(--vy-text)}
+.vy-arcade .vy-arcade-detail-heading p{color:var(--vy-muted)}
+.vy-arcade .vy-arcade-wallet-icon{background:var(--vy-soft);color:var(--vy-accent)}
+.vy-arcade .vy-arcade-status{background:var(--vy-soft);color:var(--vy-accent)}
+.vy-arcade .vy-arcade-primary{background:var(--vy-accent);color:#fff}
+.vy-arcade .vy-arcade-play{color:var(--vy-accent)}
