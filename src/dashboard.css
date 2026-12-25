@@ -668,3 +668,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .vy-inbox-tabs{padding-top:3px}
  .vy-inbox-groups{padding:8px 0}
 }
+
+.vy-react-wrap>button:first-child span{font-size:20px!important;line-height:1}
