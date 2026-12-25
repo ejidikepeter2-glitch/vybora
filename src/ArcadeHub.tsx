@@ -12,17 +12,17 @@ export default function ArcadeHub({user,onMemoryMatch}:{user:User;onMemoryMatch?
  const [game,setGame]=useState<Game>("home"),[jackStake,setJackStake]=useState("50"),[cardCount,setCardCount]=useState<1|2>(1),[round,setRound]=useState<Round|null>(null),[balance,setBalance]=useState<number|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[now,setNow]=useState(Date.now());
  const username=user.displayName||user.email?.split("@")[0]||"VYBORA player";
  const callApi=useCallback(async(method:"GET"|"POST",body?:Record<string,unknown>)=>{
-  const token=await getIdToken(user,true);
+  const token=await getIdToken(user);
   const response=await fetch("/api/jack-mate",{method,headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json","X-Player-Name":username},...(body?{body:JSON.stringify(body)}:{})});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Game service is unavailable.");
   return data as ApiState&{ok?:boolean;message?:string};
  },[user,username]);
- const refresh=useCallback(async()=>{
-  try{const [state,token]=await Promise.all([callApi("GET"),getIdToken(user)]);setRound(state.active||null);const wallet=await fetch("/api/wallet",{headers:{Authorization:"Bearer "+token}});if(wallet.ok){const w=await wallet.json();setBalance(Number(w.ecoinBalance||0));}setError("");}
+ const refresh=useCallback(async(loadWallet=true)=>{
+  try{const state=await callApi("GET");setRound(state.active||null);if(loadWallet){const token=await getIdToken(user);const wallet=await fetch("/api/wallet",{headers:{Authorization:"Bearer "+token}});if(wallet.ok){const w=await wallet.json();setBalance(Number(w.ecoinBalance||0));}}setError("");}
   catch(e){setError(e instanceof Error?e.message:"Unable to connect to the game.");}
  },[callApi,user]);
- useEffect(()=>{void refresh();const poll=window.setInterval(()=>{void refresh();setNow(Date.now());},2000);return()=>window.clearInterval(poll);},[refresh]);
+ useEffect(()=>{void refresh();const poll=window.setInterval(()=>{void refresh(false);setNow(Date.now());},2000);return()=>window.clearInterval(poll);},[refresh]);
  const act=async(body:Record<string,unknown>)=>{setBusy(true);setError("");setNotice("");try{const result=await callApi("POST",body);setNotice(result.message||"Action completed.");await refresh();}catch(e){setError(e instanceof Error?e.message:"Game action failed.");}finally{setBusy(false);}};
  const back=()=>{setGame("home");setNotice("");setError("");};
  const remaining=Math.max(0,(round?.endsAtMs||0)-now),minutes=Math.floor(remaining/60000),seconds=Math.floor((remaining%60000)/1000);
