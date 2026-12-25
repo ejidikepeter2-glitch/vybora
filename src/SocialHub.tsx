@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {FormEvent} from "react";
 import {addDoc,collection,deleteDoc,doc,getDoc,limit,onSnapshot,orderBy,query,serverTimestamp,setDoc,updateDoc,where} from "firebase/firestore";
-import {signOut,type User} from "firebase/auth";
+import {signOut,updateProfile,type User} from "firebase/auth";
 import {auth,db} from "./firebase";
 import {uploadVyboraMedia} from "./imagekit";
 import {enableVyboraPush,sendVyboraPush} from "./push";
@@ -84,7 +84,7 @@ export default function SocialHub({section,user,onCall,onNavigate,searchQuery,in
    <div className="vy-profile-summary">
     <div className="vy-profile-identity"><div><h2>{profile.displayName||display(user)}</h2><p>@{(user.email||"member").split("@")[0]}</p><small><span className="vy-online-dot"/> Online</small></div><button className="vy-profile-settings-icon" type="button" aria-label="Profile settings" title="Settings" onClick={()=>setProfileSettingsOpen(v=>!v)}><Settings/></button></div>
     <div className="vy-profile-stats"><span><b>{profilePostCount}</b><small>Posts</small></span><span><b>{profileFriendCount}</b><small>Friends</small></span><span><b>{profile.interests?profile.interests.split(",").filter(Boolean).length:0}</b><small>Interests</small></span></div>
-    <div className="vy-profile-actions"><input ref={fileRef} type="file" accept="image/*" hidden onChange={async e=>{const chosen=e.target.files?.[0];if(!chosen)return;await act(async()=>{const up=await uploadVyboraMedia(chosen,user,"/vybora/profiles");await setDoc(doc(db,"profiles",user.uid),{avatarUrl:up.url,updatedAt:serverTimestamp()},{merge:true});setProfile(p=>({...p,avatarUrl:up.url}));});}}/><button type="button" onClick={()=>fileRef.current?.click()}><Camera/> Update photo</button></div>
+    <div className="vy-profile-actions"><input ref={fileRef} type="file" accept="image/*" hidden onChange={async e=>{const chosen=e.target.files?.[0];if(!chosen)return;await act(async()=>{const up=await uploadVyboraMedia(chosen,user,"/vybora/profiles");await updateProfile(user,{photoURL:up.url});await setDoc(doc(db,"profiles",user.uid),{avatarUrl:up.url,updatedAt:serverTimestamp()},{merge:true});setProfile(p=>({...p,avatarUrl:up.url}));});}}/><button type="button" onClick={()=>fileRef.current?.click()}><Camera/> Update photo</button></div>
     {profileSettingsOpen&&<section className="vy-profile-settings-panel"><div className="vy-profile-settings-head"><b>Profile settings</b><button type="button" aria-label="Close settings" onClick={()=>setProfileSettingsOpen(false)}><X/></button></div><button type="button" onClick={()=>document.getElementById("vy-profile-edit")?.scrollIntoView({behavior:"smooth"})}>Edit profile information</button><button type="button" onClick={()=>onNavigate?.("Account security")}>Verify your email and account security</button></section>}
    </div>
    <div className="vy-profile-tabs">{(["Posts","Media","Badges","Info"] as const).map(tab=><button type="button" key={tab} className={profileTab===tab?"active":""} onClick={()=>setProfileTab(tab)}>{tab}</button>)}</div>
