@@ -31,9 +31,8 @@ export default function SocialHub({section,user,onCall,onNavigate,searchQuery,in
   if(section==="Discover"){listen(query(collection(db,"profiles"),orderBy("displayName"),limit(100)),setPeople);listen(query(collection(db,"follows"),where("followerId","==",user.uid)),setFollows);}
   if(section==="Saved")listen(query(collection(db,"savedPosts"),where("userId","==",user.uid)),setItems);
   if(section==="Friends"){
-   listen(query(collection(db,"friendRequests"),where("receiverId","==",user.uid)),setRequests);
-   listen(query(collection(db,"friendRequests"),where("senderId","==",user.uid)),setSent);
-   listen(query(collection(db,"friendships"),where("members","array-contains",user.uid)),setFriends);
+   listen(query(collection(db,"follows"),where("followerId","==",user.uid)),setFollows);
+   listen(query(collection(db,"follows"),where("followingId","==",user.uid)),setFollowers);
    listen(query(collection(db,"profiles"),orderBy("displayName"),limit(100)),setPeople);
   }
   if(section==="Messages"){
