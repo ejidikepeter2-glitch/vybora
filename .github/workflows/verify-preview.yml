@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/vybora-social-features-menu
+      - feat/followers-reactions-post-controls
   workflow_dispatch:
 
 permissions:
