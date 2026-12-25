@@ -8,7 +8,7 @@ import {sendVyboraPush} from "./push";
 const SocialHub=lazy(()=>import("./SocialHub"));
 const CallCenter=lazy(()=>import("./CallCenter").then(m=>({default:m.CallCenter})));
 import type {ActiveCall} from "./CallCenter";
-import {Home,Compass,Users,MessageCircle,Bell,Bookmark,UserRound,Settings,Search,Plus,Image,Send,LogOut,ChevronDown,MessageSquare,Share2,MoreHorizontal,Globe2,ShieldCheck,Menu as MenuIcon,Clapperboard,X,Camera,Video} from "lucide-react";
+import {Home,Compass,Users,MessageCircle,Bell,Bookmark,UserRound,Settings,Search,Plus,Image,Send,LogOut,ChevronDown,MessageSquare,Share2,MoreHorizontal,Globe2,ShieldCheck,Menu as MenuIcon,Clapperboard,X,Camera,Video,Trash2,ShieldAlert} from "lucide-react";
 import "./dashboard.css";
 import ProfileAvatar from "./ProfileAvatar";
 type Post={id:string;authorId:string;authorName:string;text:string;mediaUrl?:string;mediaType?:"image"|"video";createdAt?:{toDate?:()=>Date}|null};
@@ -58,7 +58,8 @@ export default function Dashboard({user}:{user:User}){
  useEffect(()=>onSnapshot(query(collection(db,"notifications"),where("receiverId","==",user.uid)),s=>setUnreadCount(s.docs.filter(d=>!d.data().read&&String(d.data().type||"").toLowerCase()!=="message").length),()=>setUnreadCount(0)),[user.uid]);
  useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.key==="Escape"){setDrawer(false);setProfileMenu(false);}};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[]);
  async function publish(e:FormEvent){e.preventDefault();const text=draft.trim();if((!text&&!selectedFile)||publishing)return;setPublishing(true);setFeedError("");try{let media:{url:string;type:"image"|"video"}|null=null;if(selectedFile){const uploaded=await uploadVyboraMedia(selectedFile,user);media={url:uploaded.url,type:uploaded.fileType==="image"?"image":"video"};}await addDoc(collection(db,"posts"),{authorId:user.uid,authorName:displayName,authorEmail:user.email||"",text,...(media?{mediaUrl:media.url,mediaType:media.type}:{}),createdAt:serverTimestamp(),visibility:"public"});setDraft("");setSelectedFile(null);if(fileInput.current)fileInput.current.value="";}catch(e){setFeedError(e instanceof Error?e.message:"Could not publish your post.");}finally{setPublishing(false);}}
- const visiblePosts=feedFilter==="following"?posts.filter(p=>followingIds.includes(p.authorId)):posts;\n const timeLabel=(v:Post["createdAt"])=>{try{return v?.toDate?.().toLocaleString()||"Just now";}catch{return "Just now";}};
+ const visiblePosts=feedFilter==="following"?posts.filter(p=>followingIds.includes(p.authorId)):posts;
+ const timeLabel=(v:Post["createdAt"])=>{try{return v?.toDate?.().toLocaleString()||"Just now";}catch{return "Just now";}};
  function go(label:string,targetId?:string){if(label==="UserProfile"){setProfileTargetId(targetId||"");setProfileReturnTo(active==="Discover"||active==="Friends"?active:"Friends");}setActive(label);setConversationTarget(label==="Messages"?(targetId||""):"");setDrawer(false);setProfileMenu(false);window.scrollTo({top:0,behavior:"smooth"});}
  return <main className="vy-app">
   <header className="vy-top"><div className="vy-top-inner"><label className="vy-search"><Search size={18}/><input value={globalSearch} onChange={e=>setGlobalSearch(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();go("Discover");}}} placeholder="Search people and posts" aria-label="Search VYBORA"/></label><div className="vy-top-actions"><button className="vy-profile" onClick={()=>setProfileMenu(v=>!v)}><ProfileAvatar userId={user.uid} photoURL={user.photoURL} name={displayName}/><ChevronDown size={14}/></button></div></div>
