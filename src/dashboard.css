@@ -1345,3 +1345,48 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .vy-hub-messages{width:100%;max-width:none}
   .vy-hub-messages>.vy-messenger{display:grid;grid-template-columns:minmax(230px,290px) minmax(0,1fr);height:min(76vh,820px);min-height:580px}
 }
+
+
+/* Restore the compact six-icon phone navigation; only remove the excess top gap. */
+@media(max-width:760px){
+  .vy-top-tabs{
+    display:grid!important;
+    position:fixed!important;
+    z-index:125!important;
+    top:58px!important;
+    left:0!important;
+    right:0!important;
+    height:62px!important;
+    grid-template-columns:repeat(6,minmax(0,1fr))!important;
+    align-items:center!important;
+    padding:4px 5px!important;
+    background:var(--vy-card)!important;
+    border-bottom:1px solid var(--vy-line)!important;
+    box-shadow:0 3px 12px #0000000a!important;
+  }
+  .vy-top-tabs button{
+    display:flex!important;
+    min-width:0!important;
+    min-height:48px!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:4px!important;
+    padding:4px 0!important;
+    border:0!important;
+    border-radius:10px!important;
+    font-size:9px!important;
+  }
+  .vy-top-tabs button svg{width:21px!important;height:21px!important}
+  .vy-top-tabs button span{font-size:9px!important;line-height:1.1!important}
+  .vy-top-tabs button.active{color:var(--vy-accent)!important;background:color-mix(in srgb,var(--vy-accent) 9%,transparent)!important}
+  .vy-layout{padding-top:62px!important}
+  .vy-hub-messages{
+    height:calc(100vh - 58px - 62px - env(safe-area-inset-bottom))!important;
+    height:calc(100dvh - 58px - 62px - env(safe-area-inset-bottom))!important;
+  }
+  .vy-hub-messages>.vy-messenger{
+    height:100%!important;
+    max-height:none!important;
+  }
+}
