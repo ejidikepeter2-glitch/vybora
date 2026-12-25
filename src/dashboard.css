@@ -1035,3 +1035,87 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-hub-row{margin-top:0!important;margin-bottom:7px!important;}
 .vy-hub-empty{min-height:150px!important;padding:20px 14px!important;}
 .vy-menu-page .vy-menu-signout{display:flex;align-items:center;justify-content:center;gap:8px;}
+
+
+/* Notifications: keep filter controls in normal flow so they never cover cards. */
+.vy-notifications-page{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:12px;
+  width:100%;
+  min-width:0;
+  position:relative;
+}
+.vy-notifications-page .vy-notification-filters{
+  position:relative!important;
+  inset:auto!important;
+  z-index:1;
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  gap:6px;
+  width:max-content;
+  max-width:100%;
+  min-height:42px;
+  margin:0 0 2px!important;
+  padding:4px;
+  box-sizing:border-box;
+  overflow:visible;
+  background:var(--vy-card);
+  border:1px solid var(--vy-line);
+  border-radius:12px;
+}
+.vy-notifications-page .vy-notification-filters button{
+  position:relative!important;
+  inset:auto!important;
+  flex:0 0 auto;
+  min-height:32px;
+  margin:0!important;
+  padding:7px 14px;
+  white-space:nowrap;
+  line-height:1.2;
+}
+.vy-notifications-page>.vy-notification{
+  position:relative!important;
+  inset:auto!important;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  margin:0!important;
+  padding:13px;
+  clear:both;
+}
+.vy-notifications-page>.vy-notification>div{
+  flex:1;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.vy-notifications-page>.vy-notification p{
+  margin:4px 0;
+  overflow-wrap:anywhere;
+}
+.vy-notifications-page>.vy-hub-empty{
+  width:100%;
+  box-sizing:border-box;
+  margin:0;
+}
+@media(max-width:760px){
+  .vy-notifications-page{gap:10px}
+  .vy-notifications-page .vy-notification-filters{
+    width:100%;
+    max-width:100%;
+    justify-content:flex-start;
+  }
+  .vy-notifications-page .vy-notification-filters button{
+    flex:1 1 0;
+    min-width:0;
+    padding:8px 10px;
+  }
+  .vy-notifications-page>.vy-notification{padding:11px;gap:9px}
+}
