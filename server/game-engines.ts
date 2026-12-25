@@ -13,8 +13,11 @@ export function ticOutcome(board: TicBoard): TicOutcome {
 }
 
 export function applyTicMove(board: TicBoard, mark: TicMark, index: number): TicBoard {
-  if (board.length !== 9 || !Number.isInteger(index) || index < 0 || index > 8) throw new Error("Invalid move.");
+  if (board.length !== 9 || board.some(cell => cell !== null && cell !== "X" && cell !== "O") || !Number.isInteger(index) || index < 0 || index > 8) throw new Error("Invalid move.");
   if (ticOutcome(board)) throw new Error("This match has already finished.");
+  const xCount = board.filter(cell => cell === "X").length;
+  const oCount = board.filter(cell => cell === "O").length;
+  if ((mark === "X" && xCount !== oCount) || (mark === "O" && xCount !== oCount + 1)) throw new Error("It is not this player's turn.");
   if (board[index] !== null) throw new Error("That square is already occupied.");
   const next = [...board];
   next[index] = mark;
@@ -35,12 +38,13 @@ function minimax(board: TicBoard, turn: TicMark, ai: TicMark, depth: number): nu
 }
 
 export function chooseTicAiMove(board: TicBoard, ai: TicMark, difficulty: TicDifficulty, random = Math.random): number {
-  if (board.length !== 9 || ticOutcome(board)) throw new Error("No legal AI move is available.");
+  if (board.length !== 9 || board.some(cell => cell !== null && cell !== "X" && cell !== "O") || ticOutcome(board)) throw new Error("No legal AI move is available.");
+  if (difficulty !== "easy" && difficulty !== "medium" && difficulty !== "hard") throw new Error("Unknown AI difficulty.");
+  const turn = board.filter(Boolean).length % 2 === 0 ? "X" : "O";
+  if (turn !== ai) throw new Error("It is not the AI's turn.");
   const legal = board.map((cell,index)=>cell===null?index:-1).filter(index=>index>=0);
   if (difficulty === "easy" && random() < 0.65) return legal[Math.floor(random()*legal.length)];
   if (difficulty === "medium" && random() < 0.25) return legal[Math.floor(random()*legal.length)];
-  const turn = board.filter(Boolean).length % 2 === 0 ? "X" : "O";
-  if (turn !== ai) throw new Error("It is not the AI's turn.");
   let best = -Infinity, choices:number[] = [];
   for (const index of legal) {
     const next=[...board]; next[index]=ai;
