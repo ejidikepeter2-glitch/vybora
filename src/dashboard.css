@@ -655,7 +655,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-icon-only svg{width:20px;height:20px}
 .vy-post-actions>button,.vy-react-wrap>button:first-child{font-size:0!important;gap:0!important;justify-content:center!important}
 .vy-post-actions>button svg,.vy-react-wrap>button:first-child svg{width:20px;height:20px}
-.vy-post-actions>button span{font-size:0!important}
+.vy-post-actions>button span{font-size:20px!important}
 .vy-inbox-tabs{display:flex;gap:8px;padding:0 0 10px;border-bottom:1px solid var(--vy-line)}
 .vy-inbox-tabs button{width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:12px;background:var(--vy-bg);color:var(--vy-muted)}
 .vy-inbox-tabs button.active{background:var(--vy-soft);color:var(--vy-accent)}
