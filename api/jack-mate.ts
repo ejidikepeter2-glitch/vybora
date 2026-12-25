@@ -109,6 +109,33 @@ export default async function handler(req:any,res:any){
    });
    return json(res,200,{ok:true,message:"You joined the round."});
   }
+  if(action==="add_card"){
+   const roundId=clean(body.roundId,80);
+   if(!roundId)return json(res,400,{error:"Round ID is required."});
+   const roundRef=db.collection("jackMateRounds").doc(roundId),entryRef=roundRef.collection("players").doc(uid),privateRef=db.collection("jackMatePrivate").doc(roundId),controlRef=db.collection("jackMateControl").doc("active"),walletRef=db.collection("wallets").doc(uid),key="jack-mate:"+roundId+":add-card-2",ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
+   await db.runTransaction(async(tx:any)=>{
+    const [roundSnap,entrySnap,privateSnap,controlSnap,walletSnap,ledgerSnap]=await Promise.all([tx.get(roundRef),tx.get(entryRef),tx.get(privateRef),tx.get(controlRef),tx.get(walletRef),tx.get(ledgerRef)]);
+    if(!roundSnap.exists||roundSnap.data()?.status!=="open"||!controlSnap.exists||controlSnap.data()?.status!=="open"||controlSnap.data()?.roundId!==roundId)throw new Error("This round is no longer open.");
+    if(Date.now()>=Number(roundSnap.data()?.endsAtMs||0))throw new Error("The round timer has ended.");
+    if(!entrySnap.exists)throw new Error("Join the round before adding another card.");
+    const entry=entrySnap.data()||{};
+    if(Number(entry.cardCount||0)>=2)throw new Error("You already have the maximum of two cards.");
+    if(Number(entry.cardCount||0)!==1)throw new Error("A second card can only be added after your first card.");
+    if(ledgerSnap.exists)throw new Error("Your second card has already been processed.");
+    const stake=Number(roundSnap.data()?.stake||0),balance=Number(walletSnap.data()?.ecoinBalance||0);
+    if(!Number.isSafeInteger(stake)||stake<50||balance<stake)throw new Error("Insufficient Ecoin. You need "+stake+" Ecoin for the second card.");
+    const priv=privateSnap.data()||{},remaining=Array.isArray(priv.deck)?[...priv.deck]:[],owned=Array.isArray(priv.cards?.[uid])?[...priv.cards[uid]]:[];
+    if(owned.length!==1)throw new Error("Your first card could not be verified. Refresh the round.");
+    if(remaining.length<1)throw new Error("No cards remain in this round.");
+    const [newCard]=remaining.splice(0,1),stamp=FieldValue.serverTimestamp(),next=balance-stake;
+    tx.update(walletRef,{ecoinBalance:next,updatedAt:stamp});
+    tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount:-stake,balanceAfter:next,feature:"jack-mate",type:"reserve",description:"Jack n Mate second card entry",referenceId:roundId,idempotencyKey:key,createdAt:stamp});
+    tx.update(entryRef,{stake:Number(entry.stake||0)+stake,cardCount:2,secondCardAt:Date.now()});
+    tx.update(roundRef,{pot:Number(roundSnap.data()?.pot||0)+stake});
+    tx.update(privateRef,{deck:remaining,cards:{...priv.cards,[uid]:[...owned,newCard]}});
+   });
+   return json(res,200,{ok:true,message:"Your second card has been added. Good luck!"});
+  }
   if(action==="settle"){
    const control=await db.collection("jackMateControl").doc("active").get();if(control.exists)await settle(db,String(control.data()?.roundId||""));
    return json(res,200,{ok:true});
@@ -116,7 +143,7 @@ export default async function handler(req:any,res:any){
   return json(res,400,{error:"Unknown game action."});
  }catch(error:any){
   const message=String(error?.message||"Unable to process this game action.");
-  const status=/Insufficient|already active|already joined|no longer open|timer has ended|safe entry limit|No cards remain|already been processed/i.test(message)?409:500;
+  const status=/Insufficient|already active|already joined|no longer open|timer has ended|safe entry limit|No cards remain|already been processed|maximum of two cards|second card can only|first card could not|Join the round/i.test(message)?409:500;
   if(status===500)console.error("jack mate error",error);
   return json(res,status,{error:message});
  }
