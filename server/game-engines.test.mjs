@@ -69,7 +69,7 @@ test("Poker betting validates turn order and check/call requirements", () => {
   const state=bettingState();
   assert.throws(()=>applyPokerAction(state,"p2","check"),/not your turn/);
   assert.throws(()=>applyPokerAction(state,"p1","call"),/no bet/);
-  assert.throws(()=>applyPokerAction(state,"p1","check",0),/not your turn|cannot check/);
+  assert.equal(applyPokerAction(state,"p1","check",0).roundComplete,false);
 });
 
 test("Poker bet, call and fold update pot and round state", () => {
