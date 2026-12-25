@@ -1,6 +1,6 @@
 import {useMemo,useState} from "react";
 import type {User} from "firebase/auth";
-import {ArrowLeft,ArrowRight,ArrowUpRight,CardSim,CheckCircle2,Clock3,Coins,LockKeyhole,Plus,ShieldCheck,Spade,Star,Trophy,Users,Wallet,Gamepad2} from "lucide-react";
+import {ArrowLeft,ArrowRight,ArrowUpRight,CreditCard,CheckCircle2,Clock3,Coins,LockKeyhole,Plus,ShieldCheck,Spade ,Trophy,Users,Wallet,Gamepad2} from "lucide-react";
 
 type Game="home"|"jack"|"poker";
 export default function ArcadeHub({user}:{user:User}){
