@@ -1905,3 +1905,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-arcade .vy-arcade-status{background:var(--vy-soft);color:var(--vy-accent)}
 .vy-arcade .vy-arcade-primary{background:var(--vy-accent);color:#fff}
 .vy-arcade .vy-arcade-play{color:var(--vy-accent)}
+
+
+/* Jack n Mate — detailed, per-winner settlement */
+.vy-arcade-winner-list{display:grid;gap:9px;margin:12px 0;width:100%}
+.vy-arcade-winner-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--vy-line);border-radius:13px;background:var(--vy-card)}
+.vy-arcade-winner-row>span{display:grid;gap:3px;min-width:0}
+.vy-arcade-winner-row>span b{overflow-wrap:anywhere}
+.vy-arcade-winner-row small{color:var(--vy-muted);font-size:12px}
+.vy-arcade-winner-row>strong{white-space:nowrap;color:var(--vy-accent);font-size:14px;font-weight:800}
+.vy-arcade-result-foot{display:block;margin-top:8px;color:var(--vy-muted);font-size:12px;line-height:1.55}
