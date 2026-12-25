@@ -407,3 +407,74 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-profile-form label{display:grid;gap:7px}
 .vy-profile-form input,.vy-profile-form textarea{width:100%;box-sizing:border-box}
 .vy-profile-form label:focus-within{color:var(--vy-accent)}
+
+
+/* VYBORA YoCliq-inspired mobile social navigation and page system */
+@media(max-width:760px){
+ .vy-app{padding-top:58px;background:var(--vy-bg)}
+ .vy-top{position:fixed;top:0;left:0;right:0;z-index:120;background:var(--vy-card);border-bottom:1px solid var(--vy-line);box-shadow:none}
+ .vy-top-inner{height:58px;max-width:none;padding:0 15px}
+ .vy-brand{font-size:21px;font-weight:850;letter-spacing:-.8px}
+ .vy-brand span{background:var(--vy-accent);color:#fff;border-radius:10px}
+ .vy-top-actions .vy-icon:first-child{display:grid!important;width:40px;height:40px}
+ .vy-top-actions .vy-icon:nth-child(2),.vy-top-actions .vy-icon:nth-child(3),.vy-top-actions .vy-profile{display:none!important}
+ .vy-menu-trigger{display:grid!important}
+ .vy-layout{display:block;padding:0 0 calc(74px + env(safe-area-inset-bottom));margin:0;max-width:none}
+ .vy-left,.vy-right{display:none!important}
+ .vy-main{width:100%;max-width:none;margin:0;padding:0;min-width:0}
+ .vy-heading{padding:16px 17px 12px;margin:0;border-bottom:1px solid var(--vy-line)}
+ .vy-heading h1{font-size:22px;letter-spacing:-.5px}
+ .vy-heading small{font-size:9px;letter-spacing:1.5px}
+ .vy-create{border-radius:22px;padding:9px 13px}
+ .vy-stories{margin:0;padding:14px 14px 16px;gap:12px;border-bottom:1px solid var(--vy-line);overflow-x:auto}
+ .vy-composer{margin:0;padding:14px;border:0;border-bottom:8px solid var(--vy-bg);border-radius:0;background:var(--vy-card);box-shadow:none}
+ .vy-compose-top{gap:10px}
+ .vy-compose-top textarea{min-height:45px;padding:12px 14px;border-radius:24px;background:var(--vy-bg)}
+ .vy-compose-bottom{border-top:1px solid var(--vy-line);padding-top:11px;margin-top:10px}
+ .vy-feed-label{padding:13px 16px;margin:0;border-bottom:1px solid var(--vy-line)}
+ .vy-post{margin:0;padding:15px 15px 12px;border:0;border-bottom:8px solid var(--vy-bg);border-radius:0;background:var(--vy-card);box-shadow:none}
+ .vy-post-head{gap:10px}
+ .vy-post-text{font-size:15px;line-height:1.55}
+ .vy-post-actions{justify-content:space-between;border-top:1px solid var(--vy-line);padding-top:8px;margin-top:10px}
+ .vy-post-actions>button,.vy-react-wrap>button{font-size:12px}
+ .vy-mobile-nav{position:fixed;z-index:130;left:0;right:0;bottom:0;height:calc(64px + env(safe-area-inset-bottom));min-height:0;padding:5px 5px env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;gap:0;background:var(--vy-card);border-top:1px solid var(--vy-line);box-shadow:0 -4px 20px #0000000a}
+ .vy-mobile-nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:50px;padding:4px 0;border:0;border-radius:10px;background:transparent;color:var(--vy-muted)}
+ .vy-mobile-nav button svg{width:21px;height:21px;stroke-width:1.8}
+ .vy-mobile-nav button small{font-size:9px;line-height:1.1;font-weight:650}
+ .vy-mobile-nav button.selected{color:var(--vy-accent);background:color-mix(in srgb,var(--vy-accent) 9%,transparent)}
+ .vy-mobile-nav button i{position:absolute;top:0;left:calc(50% + 3px);min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;border:2px solid var(--vy-card);border-radius:20px;background:#df3f58;color:white;font-size:9px;font-style:normal}
+ .vy-hub{padding:0!important;margin:0!important}
+ .vy-page-head{padding:15px 16px;border-bottom:1px solid var(--vy-line);margin:0!important;background:var(--vy-card)}
+ .vy-page-icon{display:none!important}
+ .vy-page-head small{font-size:9px;letter-spacing:1.5px}
+ .vy-page-head h2{font-size:21px;margin:3px 0}
+ .vy-page-head p{font-size:11px;margin:0}
+ .vy-hub-form,.vy-hub-row,.vy-notification,.vy-explore-card,.vy-story-card,.vy-reel-card{margin-left:13px;margin-right:13px}
+ .vy-hub-form{margin-top:13px}
+ .vy-messenger{padding:12px;gap:12px}
+ .vy-conversations{display:flex;flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:8px}
+ .vy-conversations .vy-hub-form{min-width:190px}
+ .vy-conversation{min-width:150px;flex-direction:column;align-items:flex-start}
+ .vy-chat-panel{min-height:58vh}
+ .vy-menu-page{padding:14px 13px 25px}
+ .vy-menu-search{height:46px;display:flex;align-items:center;gap:10px;padding:0 14px;border:1px solid var(--vy-line);border-radius:14px;background:var(--vy-card);color:var(--vy-muted)}
+ .vy-menu-search svg{width:20px;height:20px}
+ .vy-menu-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--vy-text);font-size:16px}
+ .vy-menu-account{width:100%;display:flex;align-items:center;gap:12px;margin:13px 0 23px;padding:14px;border:1px solid var(--vy-line);border-radius:17px;background:var(--vy-card);color:var(--vy-text);text-align:left}
+ .vy-menu-account>span:nth-child(2){flex:1;display:grid;gap:4px;min-width:0}
+ .vy-menu-account b{font-size:15px}
+ .vy-menu-account small{font-size:11px;color:var(--vy-muted);overflow:hidden;text-overflow:ellipsis}
+ .vy-menu-group{margin:0 0 22px}
+ .vy-menu-group h3{margin:0 0 8px 2px;color:var(--vy-muted);font-size:10px;letter-spacing:1.5px}
+ .vy-menu-group>div{overflow:hidden;border:1px solid var(--vy-line);border-radius:17px;background:var(--vy-card)}
+ .vy-menu-group>div>button{width:100%;min-height:69px;display:flex;align-items:center;gap:12px;padding:10px 13px;border:0;border-bottom:1px solid var(--vy-line);background:transparent;color:var(--vy-text);text-align:left}
+ .vy-menu-group>div>button:last-child{border-bottom:0}
+ .vy-menu-item-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:var(--vy-soft);color:var(--vy-accent)}
+ .vy-menu-item-icon svg{width:21px;height:21px}
+ .vy-menu-group>div>button>span:nth-child(2){flex:1;display:grid;gap:4px;min-width:0}
+ .vy-menu-group b{font-size:14px;font-weight:650}
+ .vy-menu-group small{font-size:11px;color:var(--vy-muted)}
+ .vy-menu-chevron{color:var(--vy-muted);font-size:24px;line-height:1}
+ .vy-menu-signout{width:100%;min-height:48px;border:1px solid var(--vy-line);border-radius:13px;background:var(--vy-card);color:var(--vy-text);font-weight:700}
+}
+@media(min-width:761px){.vy-mobile-nav{display:none!important}.vy-menu-page{max-width:760px;margin:0 auto;padding:10px}}
