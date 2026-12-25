@@ -472,6 +472,18 @@ service cloud.firestore {
       }
     }
 
+    match /wallets/{userId} {
+      // Balances are private to their owner. Only trusted server code may create or change them.
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create, update, delete: if false;
+    }
+
+    match /walletTransactions/{transactionId} {
+      // Transaction history is private and server-written only.
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
