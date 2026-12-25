@@ -49,3 +49,21 @@ export async function applyWalletDelta(change:WalletChange){
     return {duplicate:false,balance:next,transactionId:ledgerRef.id};
   });
 }
+
+export async function creditWallet(input:Omit<WalletChange,"delta"> & {amount:number}){
+  if(!Number.isSafeInteger(input.amount)||input.amount<=0) throw new Error("Credit amount must be a positive whole number.");
+  return applyWalletDelta({...input,delta:input.amount});
+}
+
+export async function debitWallet(input:Omit<WalletChange,"delta"> & {amount:number}){
+  if(!Number.isSafeInteger(input.amount)||input.amount<=0) throw new Error("Debit amount must be a positive whole number.");
+  return applyWalletDelta({...input,delta:-input.amount});
+}
+
+export async function reserveWallet(input:Omit<WalletChange,"delta"|"type"> & {amount:number}){
+  return debitWallet({...input,type:"reserve"});
+}
+
+export async function refundWallet(input:Omit<WalletChange,"delta"|"type"> & {amount:number}){
+  return creditWallet({...input,type:"refund"});
+}
