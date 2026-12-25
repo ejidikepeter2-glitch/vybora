@@ -979,3 +979,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-menu-page .vy-theme-setting small{color:var(--vy-muted);font-size:11px;}
 .vy-menu-page .vy-menu-signout{margin:2px 0 12px;min-height:50px;}
 @media(max-width:720px){.vy-menu-page{padding:0 0 calc(42px + env(safe-area-inset-bottom))!important;gap:13px;}.vy-menu-page .vy-menu-signout{margin-bottom:18px;}}
+
+
+/* Final mobile polish: close the empty header space and keep the menu footer clear of bottom navigation. */
+@media(max-width:760px){
+ .vy-top-inner{gap:8px!important;}
+ .vy-top-inner>.vy-search{max-width:none!important;min-width:0;flex:1 1 auto;}
+ .vy-top-inner>.vy-top-actions{margin-left:0!important;flex:0 0 auto;}
+ .vy-top-actions .vy-profile{flex:0 0 auto;}
+ .vy-menu-page{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important;overflow:visible;}
+ .vy-menu-page .vy-menu-signout{margin-bottom:20px!important;}
+}
