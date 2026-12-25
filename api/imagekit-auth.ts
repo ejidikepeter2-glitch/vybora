@@ -13,8 +13,19 @@ export default async function handler(req:Request,res:Response){
       ?authorization.slice(7).trim():"";
     if(!token) return json(401,{error:"Sign in to upload media."});
 
-    const {auth}=adminServices();
-    await auth.verifyIdToken(token);
+    let firebaseAuth;
+    try {
+      firebaseAuth=adminServices().auth;
+    } catch(error) {
+      console.error("imagekit-auth server configuration error",error);
+      return json(503,{error:"VYBORA media authorization is not configured correctly on the server."});
+    }
+    try {
+      await firebaseAuth.verifyIdToken(token);
+    } catch(error) {
+      console.error("imagekit-auth token verification error",error);
+      return json(401,{error:"Your sign-in session could not be verified. Sign out and sign in again."});
+    }
 
     const publicKey=process.env.IMAGEKIT_PUBLIC_KEY;
     const privateKey=process.env.IMAGEKIT_PRIVATE_KEY;
@@ -28,7 +39,7 @@ export default async function handler(req:Request,res:Response){
 
     return json(200,{token:uploadToken,expire,signature,publicKey});
   }catch(error){
-    console.error("imagekit-auth error",error);
-    return json(401,{error:"Unable to authorize this upload. Please sign in again."});
+    console.error("imagekit-auth unexpected error",error);
+    return json(500,{error:"VYBORA could not prepare the media upload. Please try again."});
   }
 }
