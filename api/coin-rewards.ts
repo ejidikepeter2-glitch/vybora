@@ -13,7 +13,7 @@ export default async function handler(req:any,res:any){
   const action=clean(body.action,24);
   const actorRecord=await auth.getUser(actor.uid);
   const actorName=clean(actorRecord.displayName,80)||clean(actorRecord.email,120)||"VYBORA";
-  if(action==="welcome"){
+  const isOwner=String(actor.email||"").toLowerCase()==="ejidikepeter2@gmail.com"&&actor.email_verified===true;\n  if(action==="ensure_super_admin"){\n   if(!isOwner)return json(403,{error:"Only the verified owner account can receive Super Admin access."});\n   await db.collection("users").doc(actor.uid).set({role:"super_admin",email:actor.email,updatedAt:FieldValue.serverTimestamp()},{merge:true});\n   return json(200,{success:true,role:"super_admin",message:"Super Admin access is active."});\n  }\n  if(action==="welcome"){
    const createdAt=Date.parse(actorRecord.metadata.creationTime||"");
    if(!Number.isFinite(createdAt)||Date.now()-createdAt>24*60*60*1000)return json(200,{granted:false,reason:"not_new"});
    const claimRef=db.collection("welcomeBonusClaims").doc(actor.uid);
@@ -38,7 +38,7 @@ export default async function handler(req:any,res:any){
   if(action==="admin_grant"){
    const roleSnap=await db.collection("users").doc(actor.uid).get();
    const role=String(roleSnap.data()?.role||"").toLowerCase().replace(/\s+/g,"_");
-   if(!roleSnap.exists||!["admin","super_admin"].includes(role))return json(403,{error:"Administrator access required."});
+   if(!isOwner&&(!roleSnap.exists||!["admin","super_admin"].includes(role)))return json(403,{error:"Administrator access required."});
    const identifier=clean(body.user,254),currency=clean(body.currency,8).toLowerCase(),amount=Number(body.amount),reason=clean(body.reason,180);
    if(!identifier||!["ecoin","egold"].includes(currency)||!Number.isSafeInteger(amount)||amount<1||amount>1000000||!reason)return json(400,{error:"Enter a valid user, currency, whole-number amount and reason."});
    let target:any;
