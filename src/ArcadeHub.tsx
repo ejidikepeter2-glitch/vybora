@@ -17,7 +17,7 @@ export default function ArcadeHub({user,onMemoryMatch}:{user:User;onMemoryMatch?
  const back=()=>{setGame("home");setNotice("");};
  return <section className="vy-arcade">
   <header className="vy-arcade-hero">
-   <div className="vy-arcade-hero-copy"><span className="vy-arcade-kicker"><Gamepad2 size={14}/> VYBORA ARCADE</span><h1>{game==="home"?"Play together.":game==="jack"?"Jack n Mate":"VYBORA Poker"}</h1><p>{game==="home"?"Live multiplayer games, designed for your phone and desktop.":game==="jack"?"One shared card round. Everyone sees the same countdown and final result.":"Texas Hold'em tables with private rooms and up to nine seats."}</p></div>
+   <div className="vy-arcade-hero-copy"><span className="vy-arcade-kicker"><Gamepad2 size={14}/> VYBORA ARCADE</span><span className="vy-arcade-welcome">Welcome, {username}</span><h1>{game==="home"?"Play together.":game==="jack"?"Jack n Mate":"VYBORA Poker"}</h1><p>{game==="home"?"Live multiplayer games, designed for your phone and desktop.":game==="jack"?"One shared card round. Everyone sees the same countdown and final result.":"Texas Hold'em tables with private rooms and up to nine seats."}</p></div>
    <div className="vy-arcade-hero-mark" aria-hidden="true">♠</div>
   </header>
   <div className="vy-arcade-wallet"><div className="vy-arcade-wallet-icon"><Wallet/></div><div><small>Game currency</small><b>Ecoin only</b><span>Egold is not used in Arcade games.</span></div><span className="vy-arcade-wallet-state"><LockKeyhole size={14}/> Wallet connection pending</span></div>
