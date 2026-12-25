@@ -919,3 +919,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-composer{margin:8px 0 12px!important;padding:10px 12px!important;border-radius:14px!important;box-shadow:none!important}
 .vy-compose-top textarea{min-height:42px!important}
 @media(max-width:760px){.vy-post{padding:13px 12px 10px!important}.vy-post-media{margin-left:-12px!important;margin-right:-12px!important}.vy-post-actions{gap:18px!important}}
+
+
+/* YoCliq-style notification page and unread badge */
+.vy-notifications-page{display:grid;gap:0;min-width:0;background:var(--vy-card);border:1px solid var(--vy-line);border-radius:14px;overflow:hidden}
+.vy-notification-filters{position:sticky;top:var(--vy-sticky-top,112px);z-index:4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--vy-line);background:var(--vy-card)}
+.vy-notification-filters button{height:48px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--vy-muted);font-size:13px;font-weight:700}
+.vy-notification-filters button.active{border-bottom-color:var(--vy-accent);color:var(--vy-accent)}
+.vy-notifications-page>.vy-notification{margin:0;padding:15px 16px;border:0;border-bottom:1px solid var(--vy-line);border-radius:0;box-shadow:none;cursor:pointer}
+.vy-notifications-page>.vy-notification:last-of-type{border-bottom:0}
+.vy-notifications-page>.vy-notification.unread{background:var(--vy-soft)}
+.vy-notification-trigger{position:relative}
+.vy-notification-trigger>i,.vy-top-tabs button>i{position:absolute;top:1px;right:0;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border:2px solid var(--vy-card);border-radius:20px;background:#e5484d;color:#fff;font-size:9px;font-style:normal;font-weight:800;line-height:1}
+.vy-top-tabs button{position:relative}
+.vy-top-tabs button>i{top:0;right:calc(50% - 24px)}
+@media(max-width:760px){.vy-notifications-page{border-left:0;border-right:0;border-radius:0}.vy-notification-filters{top:112px}.vy-notifications-page>.vy-notification{padding:13px 12px}}
