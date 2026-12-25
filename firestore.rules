@@ -275,7 +275,7 @@ service cloud.firestore {
         && request.resource.data.actorId == request.auth.uid
         && request.resource.data.receiverId is string
         && request.resource.data.receiverId != request.auth.uid
-        && request.resource.data.type in ['friend_request','friend_accepted','message','call','comment','reaction']
+        && request.resource.data.type in ['friend_request','friend_accepted','new_follower','message','call','comment','reaction']
         && request.resource.data.title is string
         && request.resource.data.body is string
         && request.resource.data.read == false
