@@ -645,3 +645,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-theme-switch input:checked+span{background:var(--vy-accent)}
 .vy-theme-switch input:checked+span:before{transform:translateX(22px)}
 .vy-theme-switch input:focus-visible+span{outline:2px solid var(--vy-accent);outline-offset:3px}
+
+/* Consistent minimal page chrome: remove decorative overlines and redundant subtitles */
+.vy-heading>div>small,.vy-page-head small,.vy-page-head p{display:none!important}
+.vy-heading{padding-top:18px!important;padding-bottom:14px!important}
+.vy-page-head{min-height:58px!important;padding:16px 18px!important}
+.vy-page-head h2{margin:0!important;font-size:21px!important}
+.vy-icon-only{display:inline-grid!important;place-items:center!important;min-width:42px!important;width:42px!important;height:42px!important;padding:0!important;gap:0!important}
+.vy-icon-only svg{width:20px;height:20px}
+.vy-post-actions>button,.vy-react-wrap>button:first-child{font-size:0!important;gap:0!important;justify-content:center!important}
+.vy-post-actions>button svg,.vy-react-wrap>button:first-child svg{width:20px;height:20px}
+.vy-post-actions>button span{font-size:0!important}
+.vy-inbox-tabs{display:flex;gap:8px;padding:0 0 10px;border-bottom:1px solid var(--vy-line)}
+.vy-inbox-tabs button{width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:12px;background:var(--vy-bg);color:var(--vy-muted)}
+.vy-inbox-tabs button.active{background:var(--vy-soft);color:var(--vy-accent)}
+.vy-inbox-groups{display:grid;gap:10px;padding:12px 0}
+.vy-inbox-groups .vy-hub-form{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--vy-line);border-radius:14px;background:var(--vy-card)}
+.vy-inbox-groups .vy-hub-form input{flex:1;min-width:0;border:0;background:transparent;color:var(--vy-text);outline:0}
+.vy-inbox-groups .vy-hub-row{margin:0}
+@media(max-width:760px){
+ .vy-page-head{padding:14px!important}
+ .vy-inbox-tabs{padding-top:3px}
+ .vy-inbox-groups{padding:8px 0}
+}
