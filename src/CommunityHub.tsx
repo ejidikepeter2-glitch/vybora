@@ -11,11 +11,11 @@ const nameOf=(u:User)=>u.displayName||u.email?.split("@")[0]||"VYBORA member";
 const dateOf=(v:any)=>{try{return v?.toDate?.().toLocaleString?.()||"Just now";}catch{return "Just now";}};
 
 export default function CommunityHub({section,user,onNavigate}:{section:string;user:User;onNavigate?:(section:string)=>void}){
- const [rooms,setRooms]=useState<Row[]>([]),[topics,setTopics]=useState<Row[]>([]),[media,setMedia]=useState<Row[]>([]);
+ const [rooms,setRooms]=useState<Row[]>([]),[topics,setTopics]=useState<Row[]>([]),[postMedia,setPostMedia]=useState<Row[]>([]),[reelMedia,setReelMedia]=useState<Row[]>([]);
  const [roomName,setRoomName]=useState(""),[roomAbout,setRoomAbout]=useState(""),[topicTitle,setTopicTitle]=useState(""),[topicBody,setTopicBody]=useState(""),[category,setCategory]=useState("General");
  const [activeRoom,setActiveRoom]=useState<Row|null>(null),[roomMessages,setRoomMessages]=useState<Row[]>([]),[roomDraft,setRoomDraft]=useState("");
  const [activeTopic,setActiveTopic]=useState<Row|null>(null),[comments,setComments]=useState<Row[]>([]),[commentDraft,setCommentDraft]=useState("");
- const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");\n const media=[...postMedia,...reelMedia].sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
  useEffect(()=>{
   const stops:(()=>void)[]=[];
   const listen=(q:any,cb:(rows:Row[])=>void)=>stops.push(onSnapshot(q,s=>cb(s.docs.map((d:any)=>({id:d.id,...d.data()}))),e=>setError(e.message)));
