@@ -78,7 +78,7 @@ service cloud.firestore {
         && request.resource.data.reaction in ['like','love','care','haha','wow','sad','angry']
         && request.resource.data.createdAt == request.time
         && (!('userName' in request.resource.data) || (request.resource.data.userName is string && request.resource.data.userName.size() <= 80))
-        && (!('avatarUrl' in request.resource.data) || (request.resource.data.avatarUrl is string && request.resource.data.avatarUrl.size() <= 2048));
+        && (!('avatarUrl' in request.resource.data) || (request.resource.data.avatarUrl is string && request.resource.data.avatarUrl.size() <= 2048 && request.resource.data.avatarUrl.matches('https://.*')));
       allow delete: if signedIn() && reactionId == request.auth.uid;
     }
 
