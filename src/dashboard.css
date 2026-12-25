@@ -979,3 +979,59 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-menu-page .vy-theme-setting small{color:var(--vy-muted);font-size:11px;}
 .vy-menu-page .vy-menu-signout{margin:2px 0 12px;min-height:50px;}
 @media(max-width:720px){.vy-menu-page{padding:0 0 calc(42px + env(safe-area-inset-bottom))!important;gap:13px;}.vy-menu-page .vy-menu-signout{margin-bottom:18px;}}
+
+
+/* Final mobile polish: close the empty header space and keep the menu footer clear of bottom navigation. */
+@media(max-width:760px){
+ .vy-top-inner{gap:8px!important;}
+ .vy-top-inner>.vy-search{max-width:none!important;min-width:0;flex:1 1 auto;}
+ .vy-top-inner>.vy-top-actions{margin-left:0!important;flex:0 0 auto;}
+ .vy-top-actions .vy-profile{flex:0 0 auto;}
+ .vy-menu-page{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important;overflow:visible;}
+ .vy-menu-page .vy-menu-signout{margin-bottom:20px!important;}
+}
+
+
+/* VYBORA compact YoCliq-inspired layout refinement: remove empty chrome and dead space. */
+@media(max-width:760px){
+  /* The profile control is hidden on phones; hide its now-empty wrapper too. */
+  .vy-top-inner{display:flex!important;gap:0!important;padding-left:12px!important;padding-right:12px!important;}
+  .vy-top-inner>.vy-search{width:100%!important;max-width:none!important;flex:1 1 100%!important;min-width:0!important;}
+  .vy-top-inner>.vy-top-actions{display:none!important;width:0!important;min-width:0!important;margin:0!important;padding:0!important;gap:0!important;}
+  /* Header is 58px and the compact six-item navigation is 62px. Start content immediately below it. */
+  .vy-app{padding-top:120px!important;padding-bottom:calc(68px + env(safe-area-inset-bottom))!important;}
+  .vy-layout{padding:0 0 calc(72px + env(safe-area-inset-bottom))!important;margin:0!important;}
+  .vy-main{padding:0!important;margin:0!important;max-width:none!important;width:100%!important;}
+  .vy-heading{min-height:0!important;margin:0!important;padding:8px 14px!important;border:0!important;}
+  .vy-heading:empty{display:none!important;}
+  .vy-page{margin:0!important;padding:0!important;}
+  .vy-hub{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;}
+  .vy-discover-page,.vy-friends-page,.vy-menu-page{gap:10px!important;}
+  .vy-menu-page{padding:8px 12px calc(28px + env(safe-area-inset-bottom))!important;}
+  .vy-menu-group{margin:0!important;padding:10px!important;border-radius:14px!important;}
+  .vy-menu-group h3{margin:1px 3px 7px!important;}
+  .vy-menu-group>div>button{min-height:58px!important;padding:8px 10px!important;gap:10px!important;}
+  .vy-menu-account{min-height:62px!important;padding:8px 2px!important;margin:0!important;}
+  .vy-menu-signout{min-height:46px!important;margin:0 0 12px!important;}
+  .vy-appearance-group{margin:0!important;}
+  .vy-theme-setting{min-height:54px!important;padding:4px 2px!important;}
+  .vy-hub-form,.vy-hub-row,.vy-notification,.vy-explore-card,.vy-story-card,.vy-reel-card{margin-left:10px!important;margin-right:10px!important;}
+  .vy-hub-form{margin-top:10px!important;margin-bottom:10px!important;}
+  .vy-notifications-page,.vy-comments-page{margin:0!important;}
+  .vy-friends-toolbar,.vy-discover-search{margin:0 10px!important;}
+}
+@media(min-width:761px){
+  .vy-top-inner{gap:12px!important;}
+  .vy-top-inner>.vy-search{flex:1 1 auto!important;min-width:0!important;max-width:620px!important;}
+  .vy-top-inner>.vy-top-actions{margin-left:auto!important;flex:0 0 auto!important;}
+  .vy-layout{gap:20px!important;}
+  .vy-discover-page,.vy-friends-page,.vy-menu-page{gap:12px!important;}
+  .vy-menu-page{padding:8px 0 22px!important;}
+  .vy-menu-group{margin:0!important;}
+}
+/* Keep page sections visually grouped without oversized blank vertical margins. */
+.vy-feed-label{margin-top:10px!important;margin-bottom:6px!important;}
+.vy-hub-subtitle{margin:12px 2px 8px!important;}
+.vy-hub-row{margin-top:0!important;margin-bottom:7px!important;}
+.vy-hub-empty{min-height:150px!important;padding:20px 14px!important;}
+.vy-menu-page .vy-menu-signout{display:flex;align-items:center;justify-content:center;gap:8px;}
