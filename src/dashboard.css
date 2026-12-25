@@ -1270,3 +1270,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-inbox-empty b{font-size:14px;color:var(--vy-text)}
 .vy-inbox-empty span{font-size:12px;line-height:1.45;max-width:250px}
 @media(min-width:761px){.vy-inbox-title b{font-size:18px}}
+
+
+/* Public profile view opened from Discover and Friends */
+.vy-public-profile-view{display:grid;gap:14px;max-width:760px;margin:0 auto;width:100%}
+.vy-public-profile-back{justify-self:start;display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--vy-text);font-weight:650;padding:9px 4px;cursor:pointer}
+.vy-public-profile-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:26px 20px;background:var(--vy-card);border:1px solid var(--vy-line);border-radius:18px}
+.vy-public-profile-avatar{width:104px;height:104px;border-radius:50%;object-fit:cover}
+.vy-public-profile-card h2{margin:0;font-size:21px;color:var(--vy-text)}
+.vy-public-profile-card>p{margin:0;max-width:520px;color:var(--vy-muted);font-size:14px;line-height:1.5}
+.vy-public-profile-details{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.vy-public-profile-details span,.vy-public-profile-details a{padding:7px 11px;border:1px solid var(--vy-line);border-radius:18px;color:var(--vy-muted);font-size:12px;text-decoration:none}
+.vy-public-profile-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:5px}
+.vy-public-profile-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 16px;border:0;border-radius:22px;background:var(--vy-accent);color:white;font-weight:650;cursor:pointer}
+.vy-public-profile-actions button.is-pending{background:var(--vy-soft);color:var(--vy-muted);cursor:default}
+.vy-friend-actions button:disabled{opacity:.72;cursor:not-allowed}
+.vy-discover-card-actions button:disabled{opacity:.72;cursor:not-allowed}
+@media(max-width:600px){.vy-public-profile-card{padding:22px 14px;border-radius:14px}.vy-public-profile-avatar{width:92px;height:92px}.vy-public-profile-actions{width:100%}.vy-public-profile-actions button{flex:1;min-width:120px}}
