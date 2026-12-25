@@ -62,9 +62,11 @@ export default function SocialHub({section,user,onCall,onNavigate,searchQuery,in
   if(section==="Groups"||(section==="Messages"&&inboxTab==="groups")){if(!v)return;return act(()=>addDoc(collection(db,"groups"),{name:v,ownerId:user.uid,ownerName:display(user),members:[user.uid],createdAt:serverTimestamp()}),"Group created successfully.");}
   if(section==="Admin"){if(!v)return;return act(()=>addDoc(collection(db,"reports"),{reporterId:user.uid,details:v,status:"open",createdAt:serverTimestamp()}));}
  }
- const filteredPeople=people.filter(p=>p.id!==user.uid&&((p.displayName||"").toLowerCase().includes(peopleSearch.toLowerCase())||(p.bio||"").toLowerCase().includes(peopleSearch.toLowerCase()))).slice(0,30);
- const discoverPeople=filteredPeople.filter(p=>discoverFilter==="creators"?!!(p.occupation||p.website):discoverFilter==="withBio"?!!p.bio:true);
+ const filteredPeople=people.filter(p=>p.id!==user.uid&&((p.displayName||"").toLowerCase().includes(peopleSearch.toLowerCase())||(p.bio||"").toLowerCase().includes(peopleSearch.toLowerCase()))).slice(0,100);
  const friendIds=new Set(friends.map(f=>(f.members||[]).find((id:string)=>id!==user.uid)).filter(Boolean));
+ const pendingSentIds=new Set(sent.filter(r=>r.status==="pending"||!r.status).map(r=>r.receiverId));
+ const pendingReceivedIds=new Set(requests.filter(r=>r.status==="pending"||!r.status).map(r=>r.senderId));
+ const discoverPeople=filteredPeople.filter(p=>!friendIds.has(p.id)).filter(p=>discoverFilter==="creators"?!!(p.occupation||p.website):discoverFilter==="withBio"?!!p.bio:true);
  const conversations=useMemo(()=>{const map=new Map<string,Item>();messages.forEach(m=>{const other=(m.members||[]).find((id:string)=>id!==user.uid);if(other&&(!map.has(other)||stamp(m.createdAt)>stamp(map.get(other)?.createdAt)))map.set(other,m);});return [...map.entries()].sort((a,b)=>stamp(b[1].createdAt)-stamp(a[1].createdAt));},[messages,user.uid]);
  const visibleNotifications=notifications.filter(n=>String(n.type||"").toLowerCase()!=="message");
  const activeMessages=peer?messages.filter(m=>(m.members||[]).includes(user.uid)&&(m.members||[]).includes(peer.id)).sort((a,b)=>stamp(a.createdAt)-stamp(b.createdAt)):[];
