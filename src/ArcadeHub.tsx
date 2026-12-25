@@ -1,9 +1,9 @@
 import {useMemo,useState} from "react";
 import type {User} from "firebase/auth";
-import {ArrowLeft,ArrowRight,ArrowUpRight,CreditCard,CheckCircle2,Clock3,Coins,LockKeyhole,Plus,ShieldCheck,Spade ,Trophy,Users,Wallet,Gamepad2} from "lucide-react";
+import {ArrowLeft,ArrowRight,ArrowUpRight,CreditCard,CheckCircle2,Clock3,Coins,LockKeyhole,Plus,ShieldCheck,Spade,Star,Trophy,Users,Wallet,Gamepad2} from "lucide-react";
 
 type Game="home"|"jack"|"poker";
-export default function ArcadeHub({user}:{user:User}){
+export default function ArcadeHub({user,onMemoryMatch}:{user:User;onMemoryMatch?:()=>void}){
  const [game,setGame]=useState<Game>("home");
  const [jackStake,setJackStake]=useState("500");
  const [pokerBuyIn,setPokerBuyIn]=useState("1000");
@@ -33,6 +33,10 @@ export default function ArcadeHub({user}:{user:User}){
      <div className="vy-arcade-game-copy"><span className="vy-arcade-game-tag">TEXAS HOLD'EM</span><h3>Poker</h3><p>Join public tables or create private rooms with friends. Up to nine players.</p><div className="vy-arcade-game-meta"><span><Users size={15}/> Up to 9 seats</span><span><LockKeyhole size={15}/> Private rooms</span></div><span className="vy-arcade-play">Explore tables <ArrowRight size={17}/></span></div>
     </button>
    </div>
+    <button className="vy-arcade-game-card vy-arcade-memory" onClick={()=>onMemoryMatch?.()}>
+     <div className="vy-arcade-art"><div className="vy-arcade-memory-symbols"><span>🧠</span><span>🎯</span><span>✨</span></div><span className="vy-arcade-art-glow"/></div>
+     <div className="vy-arcade-game-copy"><span className="vy-arcade-game-tag">PUZZLE · SINGLE PLAYER</span><h3>Memory Match</h3><p>Find all eight matching pairs, beat your best time and climb the leaderboard.</p><div className="vy-arcade-game-meta"><span><Star size={15}/> Personal best</span><span><Trophy size={15}/> Scoreboard</span></div><span className="vy-arcade-play">Play game <ArrowRight size={17}/></span></div>
+    </button>
    <div className="vy-arcade-rules-strip"><ShieldCheck/><div><b>Fair-play design</b><span>Server-verified cards, protected Ecoin transactions and public round results are required before wagering is enabled.</span></div></div>
    <section className="vy-arcade-coming"><div><Trophy/><div><b>Game history & leaderboards</b><span>Round results, poker hand history and verified winners will appear here after the secure game service is connected.</span></div></div><span className="vy-arcade-status">IN DEVELOPMENT</span></section>
   </>:<>
