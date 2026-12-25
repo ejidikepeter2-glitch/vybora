@@ -2,7 +2,7 @@ import type {User} from "firebase/auth";
 
 type ImageKitUploadResult={url:string;fileId:string;name:string;fileType:"image"|"non-image"};
 
-export async function uploadVyboraMedia(file:File,user:User):Promise<ImageKitUploadResult>{
+export async function uploadVyboraMedia(file:File,user:User,folder="/vybora/posts"):Promise<ImageKitUploadResult>{
   const isImage=file.type.startsWith("image/");
   const isVideo=file.type.startsWith("video/");
   if(!isImage&&!isVideo) throw new Error("Choose an image or video file.");
@@ -22,7 +22,7 @@ export async function uploadVyboraMedia(file:File,user:User):Promise<ImageKitUpl
   form.append("expire",String(authData.expire));
   form.append("signature",authData.signature);
   form.append("useUniqueFileName","true");
-  form.append("folder","/vybora/posts");
+  form.append("folder",folder);
 
   const response=await fetch("https://upload.imagekit.io/api/v1/files/upload",{method:"POST",body:form});
   const result=await response.json().catch(()=>({}));
