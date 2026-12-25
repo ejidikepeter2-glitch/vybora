@@ -13,7 +13,13 @@ export default async function handler(req:any,res:any){
   const action=clean(body.action,24);
   const actorRecord=await auth.getUser(actor.uid);
   const actorName=clean(actorRecord.displayName,80)||clean(actorRecord.email,120)||"VYBORA";
-  const isOwner=String(actor.email||"").toLowerCase()==="ejidikepeter2@gmail.com"&&actor.email_verified===true;\n  if(action==="ensure_super_admin"){\n   if(!isOwner)return json(403,{error:"Only the verified owner account can receive Super Admin access."});\n   await db.collection("users").doc(actor.uid).set({role:"super_admin",email:actor.email,updatedAt:FieldValue.serverTimestamp()},{merge:true});\n   return json(200,{success:true,role:"super_admin",message:"Super Admin access is active."});\n  }\n  if(action==="welcome"){
+  const isOwner=String(actor.email||"").toLowerCase()==="ejidikepeter2@gmail.com"&&actor.email_verified===true;
+  if(action==="ensure_super_admin"){
+   if(!isOwner)return json(403,{error:"Only the verified owner account can receive Super Admin access."});
+   await db.collection("users").doc(actor.uid).set({role:"super_admin",email:actor.email,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+   return json(200,{success:true,role:"super_admin",message:"Super Admin access is active."});
+  }
+  if(action==="welcome"){
    const createdAt=Date.parse(actorRecord.metadata.creationTime||"");
    if(!Number.isFinite(createdAt)||Date.now()-createdAt>24*60*60*1000)return json(200,{granted:false,reason:"not_new"});
    const claimRef=db.collection("welcomeBonusClaims").doc(actor.uid);
