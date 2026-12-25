@@ -1504,3 +1504,370 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .vy-hub-messages .vy-conversation>span small svg{flex:0 0 13px;color:var(--vy-accent)}
 .vy-hub-messages .vy-conversation>time{align-self:flex-start;margin-left:auto;color:var(--vy-muted);font-size:10px;white-space:nowrap}
 .vy-hub-messages .vy-unread-count{display:grid;place-items:center;min-width:19px;height:19px;margin-left:3px;padding:0 5px;border-radius:20px;background:var(--vy-accent);color:white;font-size:10px;font-weight:800;font-style:normal}
+
+
+/* LA2-inspired full-width inbox: desktop two-panel messenger, mobile one-screen navigation. */
+@media(min-width:761px){
+ .vy-layout:has(.vy-hub-messages){grid-template-columns:230px minmax(0,1fr)!important;max-width:1440px!important;gap:22px!important}
+ .vy-layout:has(.vy-hub-messages)>.vy-main{max-width:none!important;width:100%!important;min-width:0!important}
+ .vy-layout:has(.vy-hub-messages)>.vy-right{display:none!important}
+ .vy-hub-messages{width:100%!important;max-width:none!important;padding:18px!important;border-radius:18px!important}
+ .vy-hub-messages>.vy-messenger{display:grid!important;grid-template-columns:minmax(285px,340px) minmax(0,1fr)!important;height:calc(100dvh - 230px)!important;min-height:560px!important;max-height:900px!important;border:1px solid var(--vy-line)!important;border-radius:17px!important;overflow:hidden!important}
+ .vy-hub-messages .vy-conversations{min-height:0!important;height:100%!important;overflow-y:auto!important;border-right:1px solid var(--vy-line)!important}
+ .vy-hub-messages .vy-chat-panel{height:100%!important;min-height:0!important;display:flex!important}
+ .vy-hub-messages .vy-chat-list{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important}
+}
+@media(max-width:760px){
+ .vy-layout:has(.vy-hub-messages){display:block!important;width:100%!important;padding:8px 0 80px!important}
+ .vy-layout:has(.vy-hub-messages)>.vy-left,.vy-layout:has(.vy-hub-messages)>.vy-right{display:none!important}
+ .vy-layout:has(.vy-hub-messages)>.vy-main{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+ .vy-layout:has(.vy-hub-messages) .vy-heading{padding:0 14px;margin:4px 0 10px!important}
+ .vy-hub-messages{width:100%!important;height:calc(100dvh - 132px - env(safe-area-inset-bottom))!important;min-height:420px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important}
+ .vy-hub-messages>.vy-messenger{display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;border:0!important;border-radius:0!important;overflow:hidden!important}
+ .vy-hub-messages .vy-conversations{width:100%!important;height:100%!important;min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important;border:0!important}
+ .vy-hub-messages .vy-chat-panel{display:none!important;width:100%!important;height:100%!important;min-height:0!important;flex:1 1 auto!important}
+ .vy-hub-messages .vy-messenger.has-peer .vy-conversations{display:none!important}
+ .vy-hub-messages .vy-messenger.has-peer .vy-chat-panel{display:flex!important}
+ .vy-hub-messages .vy-chat-panel>header{min-height:64px!important;flex:0 0 auto!important}
+ .vy-hub-messages .vy-chat-list{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;padding:14px 12px!important}
+ .vy-hub-messages .vy-chat-send{flex:0 0 auto!important;padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+}
+
+
+/* Community directory and discovery refinements */
+.vy-discover-page,.vy-friends-page{display:grid;gap:18px;min-width:0}
+.vy-discover-search,.vy-friends-search{display:flex;align-items:center;gap:11px;min-height:50px;padding:0 16px;border:1px solid var(--vy-line);border-radius:14px;background:var(--vy-card);color:var(--vy-muted);box-shadow:var(--vy-shadow)}
+.vy-discover-search svg,.vy-friends-search svg{width:19px;flex:0 0 auto}
+.vy-discover-search input,.vy-friends-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--vy-text);font:14px 'DM Sans',sans-serif}
+.vy-discover-filters,.vy-friends-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:3px 0}
+.vy-discover-filters button,.vy-friends-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 15px;border:1px solid var(--vy-line);border-radius:22px;background:var(--vy-card);color:var(--vy-muted);font-size:12px;font-weight:700;cursor:pointer}
+.vy-discover-filters button.active,.vy-friends-tabs button.active{border-color:var(--vy-accent);background:var(--vy-soft);color:var(--vy-accent)}
+.vy-friends-tabs button svg{width:16px;height:16px}.vy-friends-tabs button i{font-style:normal;font-size:10px;opacity:.8}
+.vy-discover-title,.vy-friends-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 2px 12px}
+.vy-discover-title b,.vy-friends-section-head h3{font:800 17px Manrope,sans-serif;margin:0;color:var(--vy-text)}
+.vy-discover-title small,.vy-friends-section-head>span{color:var(--vy-muted);font-size:11px}
+.vy-discover-grid,.vy-friends-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.vy-discover-card,.vy-friend-card{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;overflow:hidden;padding:0 14px 14px;border:1px solid var(--vy-line);border-radius:17px;background:var(--vy-card);box-shadow:var(--vy-shadow);text-align:center}
+.vy-discover-cover,.vy-friend-cover{width:calc(100% + 28px);height:82px;margin:0 -14px;background:linear-gradient(120deg,#6e63d8,#9b79e9 55%,#e3a3c0)}
+.vy-discover-avatar,.vy-friend-avatar{width:70px;height:70px;margin-top:-36px;border:4px solid var(--vy-card);border-radius:50%;font-size:22px}
+.vy-discover-card-info,.vy-friend-info{display:grid;gap:5px;width:100%;min-width:0;margin:8px 0 12px}
+.vy-discover-card-info>b,.vy-friend-info>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--vy-text);font-size:13px}
+.vy-discover-card-info>small,.vy-friend-info>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--vy-muted);font-size:10px}
+.vy-discover-card-info p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:32px;margin:2px 0 0;color:var(--vy-muted);font-size:11px;line-height:1.5}
+.vy-discover-card-actions,.vy-friend-actions{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:auto}
+.vy-discover-card-actions button,.vy-friend-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:38px;min-height:38px;padding:0 11px;border:1px solid var(--vy-line);border-radius:11px;background:var(--vy-bg);color:var(--vy-text);font-size:11px;font-weight:700;cursor:pointer}
+.vy-discover-card-actions button svg,.vy-friend-actions button svg{width:16px;height:16px}
+.vy-discover-card-actions button:last-child,.vy-friend-actions button:last-child{background:var(--vy-accent);border-color:var(--vy-accent);color:white}
+.vy-discover-card-actions button.is-pending,.vy-friend-actions button.is-pending{background:var(--vy-soft);border-color:var(--vy-line);color:var(--vy-accent)}
+.vy-friends-toolbar{display:grid;gap:13px}
+.vy-friends-section{min-width:0}
+@media(max-width:1100px){.vy-discover-grid,.vy-friends-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ .vy-discover-page,.vy-friends-page{gap:13px}
+ .vy-discover-search,.vy-friends-search{min-height:46px;padding:0 13px}
+ .vy-discover-search input,.vy-friends-search input{font-size:16px}
+ .vy-discover-filters,.vy-friends-tabs{flex-wrap:nowrap;overflow-x:auto;padding:2px 0 7px;scrollbar-width:none}
+ .vy-discover-filters::-webkit-scrollbar,.vy-friends-tabs::-webkit-scrollbar{display:none}
+ .vy-discover-filters button,.vy-friends-tabs button{flex:0 0 auto;min-height:38px;padding:0 13px;font-size:11px}
+ .vy-discover-grid,.vy-friends-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .vy-discover-card,.vy-friend-card{padding:0 10px 11px;border-radius:14px}
+ .vy-discover-cover,.vy-friend-cover{width:calc(100% + 20px);height:65px;margin:0 -10px}
+ .vy-discover-avatar,.vy-friend-avatar{width:60px;height:60px;margin-top:-31px;border-width:3px}
+ .vy-discover-card-info,.vy-friend-info{margin:6px 0 10px}
+ .vy-discover-card-info>b,.vy-friend-info>b{font-size:12px}
+ .vy-discover-card-actions,.vy-friend-actions{gap:5px}
+ .vy-discover-card-actions button,.vy-friend-actions button{min-width:34px;min-height:36px;padding:0 8px;font-size:10px}
+}
+@media(max-width:360px){.vy-discover-grid,.vy-friends-grid{grid-template-columns:1fr}.vy-discover-card,.vy-friend-card{max-width:none}}
+
+
+/* Messenger: full-height mobile list/chat navigation, desktop split view */
+.vy-messenger{min-width:0}
+.vy-conversations{min-width:0}
+.vy-chat-panel{min-width:0;overflow:hidden}
+.vy-chat-panel>header .vy-chat-person{display:flex;align-items:center;gap:10px;flex:1;min-width:0;width:auto;height:auto;padding:0;background:transparent;color:var(--vy-text);text-align:left}
+.vy-chat-panel>header .vy-chat-person>span{display:grid;gap:3px;min-width:0}
+.vy-chat-panel>header .vy-chat-person b,.vy-chat-panel>header .vy-chat-person small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vy-chat-panel>header .vy-chat-person b{font-size:13px}
+.vy-chat-panel>header .vy-chat-person small{font-size:10px;color:var(--vy-muted)}
+.vy-chat-back{display:none}
+.vy-conversation{min-height:68px}
+.vy-conversation time{margin-left:auto;flex:0 0 auto;color:var(--vy-muted);font-size:9px}
+.vy-unread-count{display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:var(--vy-accent);color:#fff;font-size:10px;font-style:normal;font-weight:800}
+@media(max-width:600px){
+ .vy-messenger{display:block;min-height:0;margin:-2px -2px 0}
+ .vy-conversations{max-height:none;overflow:visible;gap:0}
+ .vy-inbox-tools{position:sticky;top:61px;z-index:4;padding:4px 2px 10px;background:var(--vy-bg)}
+ .vy-inbox-title{display:grid;gap:4px;padding:8px 4px 12px}
+ .vy-inbox-title b{font:800 24px Manrope,sans-serif;letter-spacing:-.6px}
+ .vy-inbox-title span{font-size:11px;color:var(--vy-muted)}
+ .vy-inbox-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;background:var(--vy-card);border:1px solid var(--vy-line);border-radius:13px}
+ .vy-inbox-tabs button{min-height:42px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:9px;background:transparent;color:var(--vy-muted);font-size:11px;font-weight:750}
+ .vy-inbox-tabs button.active{background:var(--vy-soft);color:var(--vy-accent)}
+ .vy-inbox-tabs button svg{width:17px;height:17px}
+ .vy-inbox-search{min-height:43px;margin-top:9px}
+ .vy-conversation{min-height:72px;padding:11px 7px;border:0;border-bottom:1px solid var(--vy-line);border-radius:0;background:transparent}
+ .vy-conversation .vy-avatar{width:48px;height:48px;border-radius:50%}
+ .vy-conversation>span:last-child{gap:5px}
+ .vy-conversation b{font-size:13px}
+ .vy-conversation small{font-size:11px;max-width:62vw}
+ .vy-messenger:not(.has-peer) .vy-chat-panel{display:none}
+ .vy-messenger.has-peer .vy-conversations{display:none}
+ .vy-messenger.has-peer .vy-chat-panel{display:flex;position:fixed;z-index:35;top:61px;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));height:auto;min-height:0;border:0;border-radius:0;padding:8px 10px;background:var(--vy-bg)}
+ .vy-chat-panel>header{flex:0 0 auto;gap:7px;padding:3px 0 10px}
+ .vy-chat-panel>header button{width:40px;height:40px;flex:0 0 40px}
+ .vy-chat-back{display:grid!important;place-items:center;font-size:25px!important}
+ .vy-chat-panel .vy-chat-list{flex:1;min-height:0;max-height:none;overflow-y:auto;padding:12px 2px}
+ .vy-chat-bubble{max-width:86%;padding:10px 12px}
+ .vy-chat-send{flex:0 0 auto;padding:9px 0 max(4px,env(safe-area-inset-bottom));background:var(--vy-bg)}
+ .vy-chat-send input{min-height:44px}
+ .vy-chat-send button{flex:0 0 44px}
+ .vy-inbox-groups,.vy-inbox-calls{padding:6px 0}
+}
+
+
+/* VYBORA Community Hub — rooms, forums and shared media */
+.vy-community-page{display:grid;gap:20px;min-width:0;padding-bottom:24px}
+.vy-community-hero{display:flex;align-items:center;gap:16px;padding:24px;border:1px solid var(--vy-line);border-radius:20px;background:linear-gradient(120deg,var(--vy-card),var(--vy-soft));box-shadow:var(--vy-shadow)}
+.vy-community-hero-icon{display:grid;place-items:center;flex:0 0 58px;height:58px;border-radius:17px;background:var(--vy-accent);color:#fff}
+.vy-community-hero-icon svg{width:27px;height:27px}
+.vy-community-hero>div:last-child{min-width:0}
+.vy-community-hero span{color:var(--vy-accent);font-size:9px;font-weight:900;letter-spacing:1.4px}
+.vy-community-hero h2{margin:4px 0 5px;color:var(--vy-text);font:800 25px Manrope,sans-serif;letter-spacing:-.6px}
+.vy-community-hero p{margin:0;color:var(--vy-muted);font-size:12px;line-height:1.6}
+.vy-community-create{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:17px;border:1px solid var(--vy-line);border-radius:17px;background:var(--vy-card);box-shadow:var(--vy-shadow)}
+.vy-community-create>div{grid-column:1/-1;display:grid;gap:4px;margin-bottom:2px}
+.vy-community-create>div b{color:var(--vy-text);font:800 15px Manrope,sans-serif}
+.vy-community-create>div small{color:var(--vy-muted);font-size:11px}
+.vy-community-create input,.vy-community-create textarea,.vy-community-create select,.vy-community-chat>form input,.vy-forum-reply-form input{width:100%;min-width:0;min-height:44px;padding:0 13px;border:1px solid var(--vy-line);border-radius:11px;background:var(--vy-bg);color:var(--vy-text);font:13px 'DM Sans',sans-serif;outline:none}
+.vy-community-create textarea{grid-column:1/-1;min-height:110px;padding:12px;resize:vertical}
+.vy-community-create input:focus,.vy-community-create textarea:focus,.vy-community-create select:focus,.vy-community-chat>form input:focus,.vy-forum-reply-form input:focus{border-color:var(--vy-accent)}
+.vy-community-create>button,.vy-community-chat>form button,.vy-forum-reply-form button,.vy-media-hub-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 17px;border:0;border-radius:11px;background:var(--vy-accent);color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.vy-community-create>button svg,.vy-community-chat>form button svg,.vy-forum-reply-form button svg,.vy-media-hub-actions button svg{width:17px;height:17px}
+.vy-community-create button:disabled,.vy-community-chat>form button:disabled,.vy-forum-reply-form button:disabled{opacity:.45;cursor:not-allowed}
+.vy-community-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vy-community-section-title h3{margin:0;color:var(--vy-text);font:800 18px Manrope,sans-serif}
+.vy-community-section-title p{margin:4px 0 0;color:var(--vy-muted);font-size:11px}
+.vy-community-section-title>span{color:var(--vy-muted);font-size:11px;white-space:nowrap}
+.vy-room-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.vy-room-card{display:flex;flex-direction:column;min-width:0;padding:17px;border:1px solid var(--vy-line);border-radius:16px;background:var(--vy-card);box-shadow:var(--vy-shadow)}
+.vy-room-symbol,.vy-forum-topic-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:var(--vy-soft);color:var(--vy-accent)}
+.vy-room-category,.vy-forum-row>div:nth-child(2)>span,.vy-forum-topic>span{margin-top:12px;color:var(--vy-accent);font-size:9px;font-weight:900;letter-spacing:.8px;text-transform:uppercase}
+.vy-room-card h3{margin:6px 0;color:var(--vy-text);font:800 16px Manrope,sans-serif}
+.vy-room-card>p{flex:1;margin:0 0 16px;color:var(--vy-muted);font-size:11px;line-height:1.6}
+.vy-room-card footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--vy-line)}
+.vy-room-card footer small{display:flex;align-items:center;gap:5px;color:var(--vy-muted);font-size:10px}
+.vy-room-card footer button{min-height:34px;padding:0 13px;border:1px solid var(--vy-line);border-radius:9px;background:var(--vy-soft);color:var(--vy-accent);font-size:10px;font-weight:800}
+.vy-community-chat{display:flex;flex-direction:column;min-height:560px;max-height:calc(100dvh - 190px);overflow:hidden;border:1px solid var(--vy-line);border-radius:17px;background:var(--vy-card)}
+.vy-community-chat>header{display:flex;align-items:center;gap:11px;padding:13px 16px;border-bottom:1px solid var(--vy-line)}
+.vy-community-chat>header>button{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--vy-line);border-radius:11px;background:var(--vy-bg);color:var(--vy-text)}
+.vy-community-chat>header>div{display:grid;gap:3px;flex:1;min-width:0}
+.vy-community-chat>header b{overflow:hidden;color:var(--vy-text);font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.vy-community-chat>header small{color:var(--vy-muted);font-size:10px}
+.vy-live-dot{padding:5px 8px;border-radius:20px;background:#e4f8ed;color:#16824a;font-size:9px;font-weight:900}
+.vy-community-messages{display:flex;flex:1;flex-direction:column;gap:14px;overflow:auto;padding:17px}
+.vy-community-messages>article{display:flex;align-items:flex-start;gap:9px;max-width:85%}
+.vy-community-messages>article.mine{align-self:flex-end;flex-direction:row-reverse}
+.vy-community-messages>article>div{min-width:0;padding:10px 12px;border:1px solid var(--vy-line);border-radius:12px;background:var(--vy-bg)}
+.vy-community-messages>article.mine>div{border-color:transparent;background:var(--vy-soft)}
+.vy-community-messages>article b{color:var(--vy-text);font-size:10px}
+.vy-community-messages>article p{margin:4px 0;color:var(--vy-text);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.vy-community-messages>article small{color:var(--vy-muted);font-size:9px}
+.vy-community-chat>form,.vy-forum-reply-form{display:flex;gap:9px;padding:12px;border-top:1px solid var(--vy-line)}
+.vy-community-chat>form button,.vy-forum-reply-form button{flex:0 0 44px;padding:0}
+.vy-community-empty{padding:25px;border:1px dashed var(--vy-line);border-radius:14px;color:var(--vy-muted);font-size:12px;text-align:center}
+.vy-forum-compose{grid-template-columns:1fr 190px}
+.vy-forum-compose>div{grid-column:1/-1}
+.vy-forum-compose textarea{grid-column:1/-1}
+.vy-forum-compose select{grid-column:1}
+.vy-forum-compose>button{grid-column:2;grid-row:4}
+.vy-forum-list{display:grid;gap:9px}
+.vy-forum-row{display:flex;align-items:flex-start;gap:13px;width:100%;padding:15px;border:1px solid var(--vy-line);border-radius:14px;background:var(--vy-card);text-align:left;cursor:pointer}
+.vy-forum-row>div:nth-child(2){display:grid;gap:5px;flex:1;min-width:0}
+.vy-forum-row>div:nth-child(2)>span{margin:0}
+.vy-forum-row b{color:var(--vy-text);font-size:13px}
+.vy-forum-row p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;color:var(--vy-muted);font-size:11px;line-height:1.5}
+.vy-forum-row small{color:var(--vy-muted);font-size:9px}
+.vy-forum-open{width:17px;height:17px;flex:0 0 auto;transform:rotate(180deg);color:var(--vy-muted)}
+.vy-forum-back{display:inline-flex;align-items:center;gap:7px;width:max-content;border:0;background:transparent;color:var(--vy-accent);font-size:12px;font-weight:800}
+.vy-forum-topic{padding:20px;border:1px solid var(--vy-line);border-radius:16px;background:var(--vy-card)}
+.vy-forum-topic h2{margin:8px 0;color:var(--vy-text);font:800 22px Manrope,sans-serif}
+.vy-forum-topic>p{color:var(--vy-text);font-size:13px;line-height:1.7;white-space:pre-wrap}
+.vy-forum-topic footer{display:flex;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--vy-line)}
+.vy-forum-topic footer b{color:var(--vy-text);font-size:11px}
+.vy-forum-topic footer small{margin-left:auto;color:var(--vy-muted);font-size:9px}
+.vy-forum-replies-title{margin:4px 0;color:var(--vy-text);font:800 15px Manrope,sans-serif}
+.vy-forum-replies{display:grid;gap:10px}
+.vy-forum-replies>article{display:flex;gap:10px;padding:13px;border:1px solid var(--vy-line);border-radius:13px;background:var(--vy-card)}
+.vy-forum-replies>article>div{min-width:0}
+.vy-forum-replies b{color:var(--vy-text);font-size:11px}
+.vy-forum-replies p{margin:5px 0;color:var(--vy-text);font-size:12px;line-height:1.6;white-space:pre-wrap}
+.vy-forum-replies small{color:var(--vy-muted);font-size:9px}
+.vy-media-hub-actions{display:flex;gap:9px;flex-wrap:wrap}
+.vy-media-hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.vy-media-hub-card{overflow:hidden;min-width:0;border:1px solid var(--vy-line);border-radius:14px;background:var(--vy-card)}
+.vy-media-hub-card>img,.vy-media-hub-card>video{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:#111}
+.vy-media-hub-card>footer{padding:11px}
+.vy-media-hub-card>footer b{display:block;overflow:hidden;color:var(--vy-text);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.vy-media-hub-card>footer small{color:var(--vy-accent);font-size:9px}
+.vy-media-hub-card>footer p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:5px 0 0;color:var(--vy-muted);font-size:10px;line-height:1.5}
+@media(max-width:700px){
+ .vy-community-page{gap:14px;padding-bottom:16px}
+ .vy-community-hero{gap:12px;padding:16px;border-radius:15px}
+ .vy-community-hero-icon{flex-basis:46px;height:46px;border-radius:13px}
+ .vy-community-hero-icon svg{width:22px;height:22px}
+ .vy-community-hero h2{font-size:20px}
+ .vy-community-hero p{font-size:10px}
+ .vy-community-create{grid-template-columns:1fr;padding:13px;border-radius:14px}
+ .vy-community-create>div,.vy-community-create textarea,.vy-forum-compose select,.vy-forum-compose>button{grid-column:1;grid-row:auto}
+ .vy-community-create input,.vy-community-create textarea,.vy-community-create select{font-size:16px}
+ .vy-room-grid{grid-template-columns:1fr;gap:9px}
+ .vy-room-card{padding:14px}
+ .vy-community-chat{min-height:calc(100dvh - 160px);max-height:calc(100dvh - 145px);border-radius:14px}
+ .vy-community-messages{padding:12px}
+ .vy-community-messages>article{max-width:94%}
+ .vy-forum-row{gap:9px;padding:12px}
+ .vy-forum-topic{padding:15px}
+ .vy-forum-topic h2{font-size:19px}
+ .vy-media-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .vy-media-hub-card>footer{padding:8px}
+}
+@media(max-width:360px){.vy-media-hub-grid{grid-template-columns:1fr}}
+
+
+/* Games catalogue and illustrated menu shortcut */
+.vy-menu-game-art{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(135deg,#7658e8,#ed72a5);font-size:18px;box-shadow:0 3px 10px #7658e833}
+.vy-games-page{width:100%;max-width:1050px;margin:0 auto;padding:4px 0 28px}
+.vy-games-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px;border:1px solid var(--vy-line);border-radius:20px;background:linear-gradient(115deg,#21194b,#5943a8 58%,#a85b9a);color:#fff;overflow:hidden}
+.vy-games-eyebrow{font-size:10px;font-weight:900;letter-spacing:2px;opacity:.8}
+.vy-games-heading h1{font-size:clamp(26px,4vw,36px);margin:7px 0}
+.vy-games-heading p{margin:0;max-width:520px;color:#eee8ff;font-size:13px;line-height:1.6}
+.vy-games-heading-icon{width:76px;height:76px;display:grid;place-items:center;border-radius:22px;background:#ffffff20;font-size:42px;flex:none}
+.vy-games-featured{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin:18px 0}
+.vy-game-card{padding:0;overflow:hidden;text-align:left;border:1px solid var(--vy-line);border-radius:18px;background:var(--vy-card);color:var(--vy-text);cursor:pointer;box-shadow:var(--vy-shadow);transition:transform .18s ease,border-color .18s ease}
+.vy-game-card:hover{transform:translateY(-3px);border-color:var(--vy-accent)}
+.vy-game-card-art{height:180px;display:flex;align-items:center;justify-content:center;gap:16px;position:relative;overflow:hidden;background:radial-gradient(circle at 20% 20%,#f6cf72 0 5%,transparent 6%),linear-gradient(135deg,#24174f,#5c3d9e 55%,#d15d9b)}
+.vy-game-card-art:before,.vy-game-card-art:after{content:"";position:absolute;border:1px solid #ffffff30;border-radius:50%;width:230px;height:230px}
+.vy-game-card-art:after{width:310px;height:310px}
+.vy-game-memory-art span{z-index:1;width:54px;height:68px;display:grid;place-items:center;border:2px solid #ffffffa8;border-radius:12px;background:linear-gradient(145deg,#ffffffee,#dcd5ff);box-shadow:0 9px 20px #160c3d66;font-size:27px;transform:rotate(-8deg)}
+.vy-game-memory-art span:nth-child(2){transform:translateY(-10px) rotate(7deg)}
+.vy-game-memory-art span:nth-child(3){transform:translateY(7px) rotate(-3deg)}
+.vy-game-memory-art span:nth-child(4){transform:rotate(10deg)}
+.vy-game-card-content{display:flex;flex-direction:column;align-items:flex-start;padding:17px;gap:8px}
+.vy-game-card-tag{font-size:9px;font-weight:900;letter-spacing:1.2px;color:var(--vy-accent)}
+.vy-game-card-content>b{font-size:19px}
+.vy-game-card-content>small{font-size:12px;line-height:1.55;color:var(--vy-muted);min-height:38px}
+.vy-game-card-action{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:6px;padding-top:12px;border-top:1px solid var(--vy-line);font-size:12px;font-weight:800;color:var(--vy-accent)}
+.vy-games-leaderboard{padding:17px;border:1px solid var(--vy-line);border-radius:17px;background:var(--vy-card)}
+.vy-games-section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.vy-games-section-title h2{font-size:17px;margin:0 0 4px}
+.vy-games-section-title p,.vy-games-empty{font-size:12px;color:var(--vy-muted);margin:0}
+.vy-games-section-title>span{font-size:25px}
+.vy-games-back{border:0;background:transparent;color:var(--vy-accent);font-weight:800;padding:8px 0 16px;cursor:pointer}
+.vy-games-play-heading{display:flex;align-items:center;gap:14px;margin:0 0 12px}
+.vy-games-play-heading>span{width:54px;height:54px;display:grid;place-items:center;border-radius:15px;background:var(--vy-soft);font-size:28px}
+.vy-games-play-heading h1{font-size:23px;margin:0 0 4px}
+.vy-games-play-heading p{font-size:12px;color:var(--vy-muted);margin:0}
+.vy-game-start-panel{display:grid;justify-items:center;gap:8px;padding:25px 15px;margin:14px auto;max-width:470px;border:1px solid var(--vy-line);border-radius:16px;background:var(--vy-card);text-align:center}
+.vy-game-start-panel>span{font-size:40px}
+.vy-game-start-panel>b{font-size:16px}
+.vy-game-start-panel>p{font-size:12px;color:var(--vy-muted);margin:0 0 6px}
+.vy-game-start-panel>button{border:0;border-radius:10px;background:var(--vy-accent);color:#fff;font-weight:800;padding:11px 20px}
+@media(max-width:600px){.vy-games-heading{padding:18px;border-radius:15px}.vy-games-heading-icon{width:58px;height:58px;font-size:32px}.vy-game-card-art{height:155px}.vy-games-leaderboard{padding:13px}}
+
+
+/* VYBORA Arcade */
+.vy-arcade{display:grid;gap:20px;max-width:1120px;margin:0 auto;padding:4px 0 32px;color:var(--text,#18212f)}
+.vy-arcade-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;min-height:178px;padding:28px 30px;border-radius:24px;background:radial-gradient(circle at 82% 15%,rgba(45,212,191,.22),transparent 30%),linear-gradient(125deg,#101d2b,#183d3a 58%,#102b32);color:#f8fafc}
+.vy-arcade-hero-copy{position:relative;z-index:1;max-width:620px}.vy-arcade-kicker{display:inline-flex;align-items:center;gap:7px;color:#8ce7d2;font-size:11px;font-weight:900;letter-spacing:.14em}.vy-arcade-hero h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:12px 0 8px;letter-spacing:-.04em}.vy-arcade-hero p{margin:0;color:#c7d7d8;font-size:14px;line-height:1.6}.vy-arcade-hero-mark{font-size:112px;line-height:1;color:#d7f8eb;opacity:.85;transform:rotate(-14deg);padding-right:22px;text-shadow:0 12px 38px #0008}
+.vy-arcade-wallet{display:flex;align-items:center;gap:13px;padding:15px 17px;border:1px solid var(--border,#e5e7eb);border-radius:17px;background:var(--card,#fff)}.vy-arcade-wallet-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#e4f7ee;color:#13804d}.vy-arcade-wallet>div:nth-child(2){display:grid;gap:2px}.vy-arcade-wallet small,.vy-arcade-wallet span{font-size:11px;color:var(--muted,#6b7280)}.vy-arcade-wallet b{font-size:16px}.vy-arcade-wallet-state{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:30px;background:var(--surface,#f3f4f6);font-weight:700}
+.vy-arcade-section-head{display:flex;justify-content:space-between;align-items:end}.vy-arcade-section-head>div>span,.vy-arcade-panel-head>div>span{font-size:10px;letter-spacing:.13em;font-weight:900;color:#15956f}.vy-arcade-section-head h2{margin:5px 0 0;font-size:25px;letter-spacing:-.03em}.vy-arcade-count{font-size:11px;color:var(--muted,#6b7280);font-weight:800;letter-spacing:.1em}
+.vy-arcade-game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.vy-arcade-game-card{padding:0;text-align:left;overflow:hidden;border:1px solid var(--border,#e5e7eb);border-radius:21px;background:var(--card,#fff);color:inherit;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}.vy-arcade-game-card:hover{transform:translateY(-3px);border-color:#55b99c;box-shadow:0 15px 35px #0b473014}.vy-arcade-art{height:174px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 55%,#267c66,#102b35 72%)}.vy-arcade-poker .vy-arcade-art{background:radial-gradient(circle at 50% 55%,#23634f,#10251f 75%)}.vy-arcade-art-glow{position:absolute;width:230px;height:100px;border:1px solid #a8f1d54d;border-radius:50%;transform:rotate(-17deg);box-shadow:0 0 40px #56d6ad2b}.vy-arcade-card-fan{position:relative;z-index:1;display:flex;align-items:center}.vy-arcade-card-fan span{display:grid;align-content:space-between;width:76px;height:108px;padding:9px;border-radius:10px;background:#fff;color:#172331;font-size:22px;font-weight:900;box-shadow:0 12px 24px #0005;transform:rotate(-14deg);margin:0 -8px}.vy-arcade-card-fan span:nth-child(2){transform:translateY(-9px) rotate(0deg)}.vy-arcade-card-fan span:nth-child(3){transform:rotate(14deg)}.vy-arcade-card-fan b{font-size:15px}.vy-arcade-card-fan .red,.vy-arcade-poker-cards .red{color:#d7354d}.vy-arcade-chip-stack{position:absolute;left:22%;bottom:30px;display:flex;gap:3px;transform:rotate(-15deg)}.vy-arcade-chip-stack i{width:31px;height:31px;border:5px dashed #f1d68b;border-radius:50%;background:#bb473f;box-shadow:0 5px 0 #742d2b}.vy-arcade-chip-stack i:nth-child(2){background:#1e8d72;transform:translateY(-9px)}.vy-arcade-chip-stack i:nth-child(3){background:#d5a94d;transform:translateY(-17px)}.vy-arcade-poker-cards{z-index:1;display:flex;gap:9px;transform:rotate(8deg)}.vy-arcade-poker-cards span{display:grid;place-items:center;width:78px;height:112px;border-radius:10px;background:#fff;color:#14251f;font-size:27px;font-weight:900;box-shadow:0 12px 25px #0006}.vy-arcade-game-copy{padding:19px 20px 20px}.vy-arcade-game-tag{font-size:10px;letter-spacing:.12em;color:#15956f;font-weight:900}.vy-arcade-game-copy h3{font-size:23px;margin:7px 0}.vy-arcade-game-copy p{font-size:13px;line-height:1.6;color:var(--muted,#6b7280);min-height:42px;margin:0 0 14px}.vy-arcade-game-meta{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted,#6b7280);font-size:11px}.vy-arcade-game-meta span{display:inline-flex;align-items:center;gap:5px}.vy-arcade-play{display:flex;align-items:center;justify-content:space-between;margin-top:17px;padding-top:13px;border-top:1px solid var(--border,#e5e7eb);font-size:13px;font-weight:900;color:#13815e}
+.vy-arcade-rules-strip,.vy-arcade-coming{display:flex;align-items:center;gap:12px;padding:15px 17px;border:1px solid var(--border,#e5e7eb);border-radius:16px;background:var(--card,#fff)}.vy-arcade-rules-strip>svg{flex:0 0 auto;color:#15956f}.vy-arcade-rules-strip div,.vy-arcade-coming>div{display:grid;gap:3px}.vy-arcade-rules-strip b,.vy-arcade-coming b{font-size:13px}.vy-arcade-rules-strip span,.vy-arcade-coming span{font-size:11px;line-height:1.5;color:var(--muted,#6b7280)}.vy-arcade-coming{justify-content:space-between}.vy-arcade-coming>div{display:flex;align-items:center;gap:11px}.vy-arcade-coming>div>svg{color:#c18a2d}.vy-arcade-status{flex:0 0 auto;padding:6px 9px;border-radius:30px;background:#f5f0e3;color:#987126;font-size:9px;font-weight:900;letter-spacing:.08em}
+.vy-arcade-back{justify-self:start;display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--muted,#6b7280);font-weight:800;padding:3px 0;cursor:pointer}.vy-arcade-detail{display:grid;gap:16px}.vy-arcade-detail-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:22px;border-radius:20px;background:linear-gradient(120deg,#132c32,#1c5448);color:#fff}.vy-arcade-detail-heading>div:first-child{max-width:640px}.vy-arcade-detail-heading h2{font-size:clamp(23px,4vw,32px);margin:7px 0}.vy-arcade-detail-heading p{font-size:13px;line-height:1.6;color:#c6d9d4;margin:0}.vy-arcade-large-card{width:82px;height:112px;flex:0 0 auto;border-radius:12px;background:#fff;color:#182c2a;padding:10px;font-size:24px;font-weight:900;box-shadow:0 10px 24px #0004}.vy-arcade-large-card span{display:block;color:#d7354d;font-size:38px}.vy-arcade-poker-mark{font-size:84px;color:#d2f0df;opacity:.85}
+.vy-arcade-stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.vy-arcade-stats-grid>div{display:grid;gap:5px;padding:14px;border:1px solid var(--border,#e5e7eb);border-radius:14px;background:var(--card,#fff)}.vy-arcade-stats-grid small,.vy-arcade-stats-grid span{font-size:10px;color:var(--muted,#6b7280)}.vy-arcade-stats-grid b{font-size:16px;overflow-wrap:anywhere}
+.vy-arcade-panel{padding:19px;border:1px solid var(--border,#e5e7eb);border-radius:18px;background:var(--card,#fff)}.vy-arcade-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.vy-arcade-panel-head h3{font-size:18px;margin:4px 0 0}.vy-arcade-panel-head>svg{color:#15956f}.vy-arcade-field{display:grid;gap:7px;margin:12px 0;font-size:12px;font-weight:800}.vy-arcade-field input{width:100%;min-height:46px;padding:11px 13px;border:1px solid var(--border,#d8dee5);border-radius:11px;background:var(--surface,#f8fafb);color:var(--text,#18212f);font:inherit;font-size:15px;box-sizing:border-box}.vy-arcade-range{display:flex;justify-content:space-between;color:var(--muted,#6b7280);font-size:10px}.vy-arcade-quick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.vy-arcade-quick button{padding:8px 12px;border:1px solid var(--border,#d8dee5);border-radius:9px;background:var(--surface,#f8fafb);color:var(--text,#18212f);font-size:11px;font-weight:800}.vy-arcade-callout{display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:11px;background:var(--surface,#f4f7f6);color:var(--muted,#64748b);font-size:11px;line-height:1.5}.vy-arcade-callout svg{flex:0 0 auto;color:#15956f}.vy-arcade-primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin-top:14px;border:0;border-radius:11px;background:#13815e;color:white;font-weight:900;cursor:pointer}.vy-arcade-primary:disabled{opacity:.45;cursor:not-allowed}.vy-arcade-error{display:block;margin-top:8px;color:#c43b45;font-size:11px}.vy-arcade-steps{display:grid;gap:10px;padding-left:22px;margin:0;color:var(--text,#18212f);font-size:12px;line-height:1.6}.vy-arcade-steps li::marker{color:#15956f;font-weight:900}.vy-arcade-note{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--border,#e5e7eb);font-size:11px;line-height:1.5;color:var(--muted,#6b7280)}
+.vy-arcade-toggle{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;border-radius:11px;background:var(--surface,#f3f4f6)}.vy-arcade-toggle button{min-height:38px;border:0;border-radius:8px;background:transparent;color:var(--muted,#6b7280);font-weight:800}.vy-arcade-toggle button.active{background:var(--card,#fff);color:var(--text,#18212f);box-shadow:0 1px 4px #0001}.vy-arcade-empty{display:grid;justify-items:center;gap:8px;padding:30px 12px;text-align:center;color:var(--muted,#6b7280)}.vy-arcade-empty svg{color:#15956f}.vy-arcade-empty b{color:var(--text,#18212f);font-size:13px}.vy-arcade-empty span{font-size:11px;max-width:340px;line-height:1.5}.vy-arcade-street-list{display:grid;gap:0}.vy-arcade-street-list>div{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border,#e5e7eb)}.vy-arcade-street-list>div:last-child{border-bottom:0}.vy-arcade-street-list>div>b{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#e5f5ee;color:#13815e;font-size:12px}.vy-arcade-street-list>div>span{display:grid;gap:3px;flex:1}.vy-arcade-street-list strong{font-size:12px}.vy-arcade-street-list small{font-size:10px;color:var(--muted,#6b7280)}.vy-arcade-mini-cards{display:flex;gap:3px}.vy-arcade-mini-cards i{display:grid;place-items:center;width:23px;height:32px;border:1px solid #dce2e8;border-radius:5px;background:#fff;color:#1b2937;font-size:11px;font-style:normal;font-weight:900}.vy-arcade-notice{display:flex;align-items:flex-start;gap:9px;padding:12px 14px;border:1px solid #b7e5d0;border-radius:12px;background:#effaf4;color:#176d48;font-size:12px;line-height:1.5}.vy-arcade-notice svg{flex:0 0 auto}.vy-arcade-safety{margin:0;color:var(--muted,#6b7280);font-size:10px;line-height:1.6;text-align:center}
+@media(max-width:700px){.vy-arcade{gap:14px;padding-bottom:22px}.vy-arcade-hero{min-height:145px;padding:21px 19px;border-radius:18px}.vy-arcade-hero-mark{font-size:75px;padding:0}.vy-arcade-hero p{font-size:12px;max-width:290px}.vy-arcade-wallet{flex-wrap:wrap;padding:12px}.vy-arcade-wallet-state{width:100%;margin:0 0 0 55px}.vy-arcade-game-grid{grid-template-columns:1fr;gap:12px}.vy-arcade-art{height:150px}.vy-arcade-game-copy{padding:16px}.vy-arcade-game-copy p{min-height:0}.vy-arcade-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vy-arcade-detail-heading{padding:17px}.vy-arcade-large-card{width:65px;height:91px}.vy-arcade-poker-mark{font-size:62px}.vy-arcade-panel{padding:15px}.vy-arcade-coming{align-items:flex-start}.vy-arcade-coming>div{align-items:flex-start}.vy-arcade-status{font-size:8px}.vy-arcade-street-list>div{gap:8px}.vy-arcade-street-list small{max-width:180px}.vy-arcade-mini-cards i{width:20px;height:29px}}
+@media(max-width:380px){.vy-arcade-hero-mark{font-size:58px}.vy-arcade-hero{padding:17px 14px}.vy-arcade-wallet-state{margin-left:0}.vy-arcade-stats-grid b{font-size:14px}.vy-arcade-range{font-size:9px}}
+
+
+.vy-arcade-memory .vy-arcade-art{background:radial-gradient(circle at 50% 55%,#5a3c8b,#211b3c 75%)}
+.vy-arcade-memory-symbols{position:relative;z-index:1;display:flex;align-items:center;gap:12px;font-size:42px;filter:drop-shadow(0 8px 12px #0006)}.vy-arcade-memory-symbols span:nth-child(2){transform:translateY(-14px)}.vy-arcade-memory-symbols span:nth-child(3){transform:translateY(8px)}
+
+.vy-arcade-welcome{display:block;margin-top:8px;color:#d5e9e2;font-size:11px;font-weight:700;opacity:.9}
+
+
+/* Private coin balances on the member's own profile */
+.vy-profile-wallet{margin:18px 0 16px;padding:17px;border:1px solid var(--border,#e5e7eb);border-radius:18px;background:var(--card,#fff);box-shadow:0 5px 20px #102c2410}
+.vy-profile-wallet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.vy-profile-wallet-title{display:flex;align-items:center;gap:10px}.vy-profile-wallet-title>div{display:grid;gap:3px}.vy-profile-wallet-title b{font-size:15px}.vy-profile-wallet-title small{font-size:11px;color:var(--muted,#6b7280)}
+.vy-profile-wallet-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#e4f7ee;color:#13815e}
+.vy-profile-wallet-private{padding:5px 8px;border-radius:30px;background:var(--surface,#f3f4f6);color:var(--muted,#6b7280);font-size:9px;font-weight:900;letter-spacing:.1em}
+.vy-profile-wallet-balances{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vy-profile-wallet-balances>div{display:grid;gap:7px;padding:13px;border-radius:13px;background:var(--surface,#f6f8f7);min-width:0}
+.vy-profile-wallet-balances>div>span{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--muted,#64748b)}
+.vy-profile-wallet-balances strong{font-size:clamp(19px,3vw,25px);line-height:1.2;overflow-wrap:anywhere;color:var(--text,#17212b);font-variant-numeric:tabular-nums}
+.vy-profile-wallet-balances small{font-size:10px;color:var(--muted,#6b7280)}
+.vy-profile-wallet-ecoin>span svg{color:#15956f}.vy-profile-wallet-egold>span svg{color:#bd9136}
+.vy-profile-wallet>p{margin:12px 0 0;font-size:10px;line-height:1.5;color:var(--muted,#6b7280)}
+.vy-profile-wallet-error{display:block;margin-top:9px;color:#c43b45;font-size:11px}
+@media(max-width:420px){.vy-profile-wallet{padding:13px}.vy-profile-wallet-balances{gap:7px}.vy-profile-wallet-balances>div{padding:10px}.vy-profile-wallet-balances strong{font-size:19px}}
+
+
+.vy-profile-wallet-history{display:grid;gap:9px;margin-top:15px;padding-top:13px;border-top:1px solid var(--border,#e5e7eb)}
+.vy-profile-wallet-history>b{font-size:12px}
+.vy-profile-wallet-history>small{font-size:11px;color:var(--muted,#6b7280)}
+.vy-profile-wallet-transaction{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border-radius:11px;background:var(--surface,#f6f8f7)}
+.vy-profile-wallet-transaction-icon{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:9px;background:#e3f5eb;color:#13815e;font-weight:900}
+.vy-profile-wallet-transaction>span:nth-child(2){display:grid;gap:3px;flex:1;min-width:0}
+.vy-profile-wallet-transaction>span:nth-child(2) strong{font-size:11px;overflow-wrap:anywhere}
+.vy-profile-wallet-transaction>span:nth-child(2) small{font-size:9px;line-height:1.4;color:var(--muted,#6b7280)}
+.vy-profile-wallet-transaction>b{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vy-profile-wallet-transaction .is-credit{color:#13815e}.vy-profile-wallet-transaction .is-debit{color:#c44b55}
+
+.vy-arcade-second-card{display:flex;align-items:flex-start;gap:10px;margin:14px 0;padding:13px;border:1px solid var(--border,#e5e7eb);border-radius:12px;cursor:pointer}
+.vy-arcade-second-card input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent,#6c5ce7);flex:none}
+.vy-arcade-second-card span{display:grid;gap:4px}
+.vy-arcade-second-card b{font-size:13px}
+.vy-arcade-second-card small{font-size:11px;line-height:1.5;color:var(--muted,#6b7280)}
+.vy-arcade-total-stake{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 16px;padding:12px 14px;border-radius:12px;background:var(--surface,#f6f8f7);font-size:12px}
+.vy-arcade-total-stake b{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+
+/* Jack n Mate live multiplayer round */
+.vy-arcade-refresh,.vy-arcade-secondary{border:1px solid var(--line,#dfe4ed);background:var(--surface,#fff);color:var(--text,#172033);border-radius:12px;padding:10px 13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700}
+.vy-arcade-countdown{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px;margin:14px 0;border-radius:16px;background:linear-gradient(135deg,#172554,#312e81);color:#fff}
+.vy-arcade-countdown b{font-size:clamp(28px,6vw,42px);font-variant-numeric:tabular-nums;letter-spacing:2px}
+.vy-arcade-countdown span{font-size:13px;opacity:.8}
+.vy-arcade-round-meta{display:flex;flex-wrap:wrap;gap:10px 18px;padding:12px 0;color:var(--muted,#64748b);font-size:13px}
+.vy-arcade-round-meta span{display:inline-flex;align-items:center;gap:6px}
+.vy-arcade-players{display:grid;gap:9px;margin:12px 0}
+.vy-arcade-player{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line,#e2e8f0);border-radius:14px;background:var(--surface,#fff)}
+.vy-arcade-player>div:first-child{display:grid;gap:4px;min-width:0}
+.vy-arcade-player b{font-size:14px;overflow-wrap:anywhere}
+.vy-arcade-player small{font-size:12px;color:var(--muted,#64748b)}
+.vy-arcade-player-cards{display:flex;gap:6px;flex-shrink:0}
+.vy-arcade-player-cards i{display:grid;place-items:center;width:38px;height:52px;border-radius:8px;background:#fff;color:#172033;border:1px solid #cbd5e1;box-shadow:0 2px 5px #0f172a18;font-style:normal;font-weight:800}
+.vy-arcade-player-cards i.red{color:#dc2626}
+.vy-arcade-join{display:grid;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line,#e2e8f0)}
+.vy-arcade-join select,.vy-arcade-field select{width:100%;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#cbd5e1);background:var(--surface,#fff);color:var(--text,#172033);font:inherit}
+.vy-arcade-result{display:flex;align-items:center;gap:12px;margin:16px 0;padding:15px;border-radius:14px;background:#ecfdf5;color:#065f46}
+.vy-arcade-result>svg{width:26px;height:26px;flex-shrink:0}
+.vy-arcade-result>div{display:grid;gap:4px}
+.vy-arcade-result span{font-size:13px}
+.vy-arcade-secondary{margin-top:10px}
+.vy-arcade-error{display:block;margin-top:10px;color:#dc2626;font-size:13px}
+.vy-arcade-notice{margin:12px 0;padding:12px 14px;border-radius:12px;background:#eff6ff;color:#1d4ed8;font-size:14px}
+@media(max-width:600px){.vy-arcade-player{padding:10px}.vy-arcade-player-cards i{width:32px;height:46px}.vy-arcade-countdown{gap:8px;padding:14px}.vy-arcade-round-meta{gap:8px 12px}}
+
+
+.vy-admin-rewards{margin:18px 0 22px;padding:18px;border:1px solid var(--line,#dfe3eb);border-radius:18px;background:var(--panel,#fff)}
+.vy-admin-rewards h3{margin:0 0 6px;font-size:1.05rem}.vy-admin-rewards p{margin:0 0 14px;color:var(--muted,#667085);font-size:.9rem;line-height:1.5}
+.vy-admin-reward-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vy-admin-rewards .vy-hub-form{padding:0;border:0;background:transparent}
+.vy-admin-rewards label{display:grid;gap:7px;font-weight:600;font-size:.9rem}
+.vy-admin-rewards input,.vy-admin-rewards select{width:100%;min-width:0;border:1px solid var(--line,#dfe3eb);border-radius:11px;padding:12px;background:var(--surface,#fff);color:var(--text,#182230);font:inherit}
+.vy-admin-rewards button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:12px;padding:13px;background:var(--accent,#635bff);color:white;font-weight:700}
+.vy-admin-rewards button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:560px){.vy-admin-rewards{padding:14px}.vy-admin-reward-fields{grid-template-columns:1fr}}

@@ -6,6 +6,7 @@ on:
       - feature/vybora-social-features-menu
       - feat/followers-reactions-post-controls
       - feat/vybora-responsive-layout-system
+      - fix/vybora-inbox-la2-auth-refresh
   workflow_dispatch:
 
 permissions:

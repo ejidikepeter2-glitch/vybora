@@ -8,11 +8,11 @@ import {sendVyboraPush} from "./push";
 const SocialHub=lazy(()=>import("./SocialHub"));
 const CallCenter=lazy(()=>import("./CallCenter").then(m=>({default:m.CallCenter})));
 import type {ActiveCall} from "./CallCenter";
-import {Home,Compass,Users,MessageCircle,Bell,Bookmark,UserRound,Settings,Search,Plus,Image,Send,LogOut,ChevronDown,MessageSquare,Share2,MoreHorizontal,Globe2,ShieldCheck,Menu as MenuIcon,Clapperboard,X,Camera,Video,Trash2,ShieldAlert} from "lucide-react";
+import {Home,Compass,Users,MessageCircle,Bell,Bookmark,UserRound,Settings,Search,Plus,Image,Send,LogOut,ChevronDown,MessageSquare,Share2,MoreHorizontal,Globe2,ShieldCheck,Menu as MenuIcon,Clapperboard,X,Camera,Video,Trash2,ShieldAlert,Radio,MessagesSquare,Image as ImageIcon} from "lucide-react";
 import "./dashboard.css";
 import ProfileAvatar from "./ProfileAvatar";
 type Post={id:string;authorId:string;authorName:string;text:string;mediaUrl?:string;mediaType?:"image"|"video";createdAt?:{toDate?:()=>Date}|null};
-const nav=[["Home",Home],["Discover",Compass],["Explore",Compass],["Followers",Users],["Messages",MessageCircle],["Notifications",Bell],["Stories",Camera],["Reels",Clapperboard],["Saved",Bookmark],["Profile",UserRound]] as const;
+const nav=[["Home",Home],["Discover",Compass],["Explore",Compass],["Followers",Users],["Messages",MessageCircle],["Chat Rooms",Radio],["Forums",MessagesSquare],["Media Hub",ImageIcon],["Notifications",Bell],["Stories",Camera],["Reels",Clapperboard],["Saved",Bookmark],["Profile",UserRound]] as const;
 const reactions=[{key:"like",emoji:"👍",label:"Like"},{key:"love",emoji:"❤️",label:"Love"},{key:"care",emoji:"🥰",label:"Care"},{key:"haha",emoji:"😂",label:"Haha"},{key:"wow",emoji:"😮",label:"Wow"},{key:"sad",emoji:"😢",label:"Sad"},{key:"angry",emoji:"😡",label:"Angry"}] as const;
 function PostCard({post,user,timeLabel,onOpenComments,onOpenReactions,onDelete,admin}:{post:Post;user:User;timeLabel:(v:Post["createdAt"])=>string;onOpenComments:(post:Post)=>void;onOpenReactions:(post:Post)=>void;onDelete:(post:Post)=>void;admin:boolean}){
  const [counts,setCounts]=useState<Record<string,number>>({}),[mine,setMine]=useState<string|null>(null),[saved,setSaved]=useState(false),[comments,setComments]=useState<{id:string;authorId:string;authorName:string;text:string}[]>([]),[picker,setPicker]=useState(false),[menu,setMenu]=useState(false),[error,setError]=useState("");
