@@ -1,0 +1,67 @@
+/* VYBORA shared layout correction.
+   Imported after dashboard.css so the shell rules are not overwritten by older
+   component stylesheets. Applies to every authenticated page. */
+:root{--vy-shell-gap:clamp(12px,2vw,24px)}
+html,body,#root{width:100%;max-width:100%;margin:0;overflow-x:clip}
+body{min-width:320px}
+.vy-app{width:100%;max-width:100%;min-height:100svh;padding:0 0 calc(24px + env(safe-area-inset-bottom));overflow-x:clip}
+.vy-top{position:sticky!important;inset:0 0 auto!important;z-index:100!important;width:100%;height:auto!important;min-height:0!important;padding:0!important;display:block!important;transform:none!important}
+.vy-top-inner{width:100%;max-width:1440px;height:64px!important;min-height:64px;margin:0 auto;padding:0 var(--vy-shell-gap)!important;display:flex!important;align-items:center;gap:14px!important}
+.vy-top-inner>.vy-brand{flex:0 0 auto}
+.vy-top-inner>.vy-search{flex:1 1 420px;width:auto;max-width:520px;min-width:0}
+.vy-top-actions{flex:0 0 auto;min-width:0}
+.vy-top-tabs{position:relative!important;top:auto!important;z-index:90!important;width:100%;max-width:100%;height:64px!important;min-height:64px;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));justify-content:stretch!important;gap:0!important;overflow-x:hidden!important;overflow-y:hidden!important;padding:0 max(4px,env(safe-area-inset-left))!important;background:var(--vy-card);border-bottom:1px solid var(--vy-line)}
+.vy-top-tabs button{width:100%;min-width:0!important;max-width:100%;min-height:58px;padding:6px 2px 5px!important;margin:0;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;white-space:nowrap!important;overflow:hidden;border:0!important;border-bottom:3px solid transparent!important;font-size:12px;line-height:1.1}
+.vy-top-tabs button span{display:block;max-width:100%;font-size:clamp(8px,1vw,11px);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.vy-top-tabs button svg{width:21px!important;height:21px!important;flex:0 0 21px}
+.vy-top-tabs button i{position:absolute;transform:translate(13px,-12px);font-style:normal}
+.vy-layout{width:100%;max-width:1480px;margin:0 auto;padding:clamp(14px,2vw,26px) var(--vy-shell-gap) 40px;display:grid;grid-template-columns:minmax(190px,240px) minmax(0,1fr) minmax(220px,280px);gap:clamp(14px,2vw,26px);align-items:start}
+.vy-left,.vy-main,.vy-right,.vy-main>*,.vy-layout>*{min-width:0;max-width:100%}
+.vy-main{width:100%;margin:0;max-width:none}
+.vy-left{top:calc(64px + 64px + 14px);max-height:calc(100svh - 156px)}
+.vy-right{position:sticky;top:142px;min-width:0}
+.vy-page,.vy-hub,.vy-chat,.vy-chat-panel,.vy-message-list,.vy-conversation-list,.vy-profile-card,.vy-settings-panel{min-width:0;max-width:100%}
+.vy-app img,.vy-app video,.vy-app iframe,.vy-app canvas{max-width:100%}
+.vy-app img{object-fit:contain}
+.vy-app input,.vy-app textarea,.vy-app select{min-width:0;max-width:100%}
+.vy-app button{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .vy-app{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+ .vy-top-inner{height:56px!important;min-height:56px;padding-inline:12px!important;gap:9px!important}
+ .vy-top-inner>.vy-brand{display:none!important}
+ .vy-top-inner>.vy-search{height:40px;flex:1 1 auto;width:auto;min-width:0;padding-inline:12px}
+ .vy-top-inner>.vy-search input{font-size:14px;min-width:0}
+ .vy-top-actions{margin-left:auto}
+ .vy-top-actions .vy-profile{display:flex!important;width:auto;max-width:44px;padding:3px;overflow:hidden}
+ .vy-top-actions .vy-profile>svg{display:none}
+ .vy-top-actions .vy-profile>span{width:34px;height:34px;flex:0 0 34px}
+ .vy-top-tabs{height:62px!important;min-height:62px;grid-template-columns:repeat(6,minmax(0,1fr));padding-inline:2px!important}
+ .vy-top-tabs button{min-height:58px;padding:4px 1px!important;gap:4px!important}
+ .vy-top-tabs button span{font-size:clamp(8px,2.25vw,10px);letter-spacing:-.2px}
+ .vy-top-tabs button svg{width:20px!important;height:20px!important;flex-basis:20px}
+ .vy-layout{display:block;width:100%;padding:14px 12px calc(28px + env(safe-area-inset-bottom));}
+ .vy-left,.vy-right{display:none!important}
+ .vy-main{width:100%;max-width:none;margin:0}
+ .vy-heading{margin:0 0 12px}
+ .vy-page-head{padding:14px;gap:10px}
+ .vy-chat,.vy-chat-panel,.vy-message-list,.vy-conversation-list{width:100%;max-width:100%;min-width:0}
+ .vy-app .vy-post-media img,.vy-app .vy-post-media video{max-height:min(68svh,620px);object-fit:contain}
+}
+@media(max-width:380px){
+ .vy-top-tabs button span{font-size:8px;letter-spacing:-.35px}
+ .vy-top-tabs button svg{width:18px!important;height:18px!important;flex-basis:18px}
+ .vy-layout{padding-inline:9px}
+}
+@media(min-width:761px) and (max-width:1100px){
+ .vy-layout{grid-template-columns:minmax(170px,210px) minmax(0,1fr);gap:16px}
+ .vy-right{display:none}
+}
+@media(min-width:761px) and (max-width:900px){
+ .vy-top-inner{padding-inline:16px!important}
+ .vy-layout{padding-inline:16px}
+ .vy-top-tabs{gap:0!important}
+ .vy-top-tabs button{min-width:0!important;padding-inline:8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .vy-app *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
