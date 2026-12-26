@@ -3,6 +3,7 @@ import type {User} from "firebase/auth";
 import {getIdToken} from "firebase/auth";
 import {ArrowLeft,ArrowRight,Clock3,Coins,LockKeyhole,ShieldCheck,Spade,Trophy,Users,Wallet,Gamepad2,RefreshCw,Brain} from "lucide-react";
 import CurrencyCoin from "./CurrencyCoin";
+import PokerTable from "./PokerTable";
 
 type Game="home"|"jack"|"poker";
 type Card={rank:number;suit:string;label:string};
@@ -63,7 +64,7 @@ export default function ArcadeHub({user,onMemoryMatch,onTicTacToe}:{user:User;on
      {!jackValid&&<small className="vy-arcade-error">Enter a whole number from 50 to 50,000 Ecoin.</small>}
     </div>}
     <div className="vy-arcade-panel"><div className="vy-arcade-panel-head"><div><span>ROUND RULES</span><h3>How Jack n Mate works</h3></div><Spade/></div><ol className="vy-arcade-steps"><li>One player starts a round and sets the Ecoin stake.</li><li>Everyone joins at the exact same stake before the two-minute timer ends.</li><li>Each player chooses one or two cards. The server deals unique cards and hides opponents' cards until settlement.</li><li>The highest rank wins. Equal highest ranks share the entire eligible prize pool. No platform fee is deducted.</li><li>If fewer than two players enter with cards, all entry stakes are refunded.</li></ol><p className="vy-arcade-note">Card ranks: A, K, Q, J, 10 down to 2. Suits do not break ties. One or two cards per player; each card costs the round stake.</p></div>
-   </>:<div className="vy-arcade-panel"><div className="vy-arcade-panel-head"><div><span>TEXAS HOLD'EM</span><h3>Poker is not enabled yet</h3></div><Spade/></div><p className="vy-arcade-note">Poker needs its own verified betting engine, hand evaluator, turn controls and table settlement. It will not accept Ecoin until those parts are tested. The fixed fee remains 50 Ecoin per game as requested.</p></div>}
+   </>:<PokerTable user={user} onBack={back}/>}
   </>}
   {notice&&<div className="vy-arcade-notice">{notice}</div>}{error&&<div className="vy-arcade-error">{error}</div>}
   <p className="vy-arcade-safety">Virtual Ecoin only. No cash deposits or withdrawals. Do not treat virtual game coins as real-money winnings.</p>
