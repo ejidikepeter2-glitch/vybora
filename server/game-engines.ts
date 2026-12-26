@@ -222,3 +222,18 @@ export function resolvePokerShowdown(seats:PokerShowdownSeat[],communityCards:Po
   }
   return{payouts,totalPot,hands,pots};
 }
+
+
+export type TicStakeSettlement={pot:number;payouts:Record<string,number>};
+export function isValidTicTacToeStake(value:number):boolean {
+  return Number.isSafeInteger(value)&&value>=50&&value<=50000;
+}
+export function settleTicTacToeStake(stake:number,players:string[],winnerUid:string|null,draw=false):TicStakeSettlement {
+  if(!isValidTicTacToeStake(stake))throw new Error("Tic Tac Toe stakes must be 50–50,000 whole Ecoin per player.");
+  if(players.length!==2||new Set(players).size!==2||players.some(uid=>!uid||uid==="__VYBORA_AI__"))throw new Error("A staked Tic Tac Toe match requires two human players.");
+  const pot=stake*2,payouts:Record<string,number>={};
+  if(draw){players.forEach(uid=>payouts[uid]=stake);return{pot,payouts};}
+  if(!winnerUid||!players.includes(winnerUid))throw new Error("The Tic Tac Toe winner is invalid.");
+  payouts[winnerUid]=pot;
+  return{pot,payouts};
+}
