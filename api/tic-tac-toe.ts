@@ -109,8 +109,22 @@ export default async function handler(req:any,res:any){
   }
   if(action==="leave"){
    const id=clean(body.matchId,80),ref=matches.doc(id);if(!id)return json(res,400,{error:"Match ID is required."});
-   await db.runTransaction(async(tx:any)=>{const snap=await tx.get(ref);if(!snap.exists)return;const data=snap.data()||{};if(![data.players?.X,data.players?.O].includes(uid))throw new Error("You are not part of this match.");const opponent=data.players?.X===uid?data.players?.O:data.players?.X;tx.update(ref,{status:"abandoned",winner:opponent&&opponent!=="__VYBORA_AI__"?opponent:null,updatedAtMs:Date.now(),updatedAt:FieldValue.serverTimestamp()});});
-   await queue.doc(uid).delete().catch(()=>{});return json(res,200,{ok:true,message:"You left the match."});
+   await db.runTransaction(async(tx:any)=>{
+    const snap=await tx.get(ref);if(!snap.exists)return;const data=snap.data()||{};
+    if(![data.players?.X,data.players?.O].includes(uid))throw new Error("You are not part of this match.");
+    if(data.status==="finished"||data.status==="abandoned")return;
+    const opponent=data.players?.X===uid?data.players?.O:data.players?.X,stake=Number(data.stake||0);
+    let payouts:Record<string,number>={};
+    if(stake>0&&data.status==="waiting"){
+     const walletRef=db.collection("wallets").doc(uid),key="tic-tac-toe:"+id+":cancel-refund:"+uid,ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
+     const [walletSnap,ledgerSnap]=await Promise.all([tx.get(walletRef),tx.get(ledgerRef)]);
+     if(!ledgerSnap.exists){const balance=Number(walletSnap.data()?.ecoinBalance||0),next=balance+stake,stamp=FieldValue.serverTimestamp();if(!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(next))throw new Error("Wallet balance is invalid during match refund.");if(walletSnap.exists)tx.update(walletRef,{ecoinBalance:next,updatedAt:stamp});else tx.create(walletRef,{userId:uid,ecoinBalance:next,egoldBalance:0,createdAt:stamp,updatedAt:stamp});tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount:stake,balanceAfter:next,feature:"tic-tac-toe",type:"refund",description:"Tic Tac Toe waiting match cancellation refund",referenceId:id,idempotencyKey:key,createdAt:stamp});payouts[uid]=stake;}
+    }else if(stake>0&&data.status==="playing"&&opponent&&opponent!=="__VYBORA_AI__"){
+     const settled=await settleStake(tx,db,id,data,opponent,false);payouts=settled.payouts;
+    }
+    tx.update(ref,{status:"abandoned",winner:opponent&&opponent!=="__VYBORA_AI__"?opponent:null,payouts,updatedAtMs:Date.now(),updatedAt:FieldValue.serverTimestamp()});
+   });
+   await queue.doc(uid).delete().catch(()=>{});return json(res,200,{ok:true,message:"You left the match. Any applicable Ecoin refund or opponent payout has been processed."});
   }
   if(action==="rematch"){
    const id=clean(body.matchId,80),snap=await matches.doc(id).get();if(!snap.exists)return json(res,404,{error:"Previous match not found."});const old=snap.data()||{};
