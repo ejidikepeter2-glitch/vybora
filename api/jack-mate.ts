@@ -102,7 +102,7 @@ export default async function handler(req:any,res:any){
    return json(res,200,{ok:true,added:1,addedStake,message:"The VYBORA House Bot joined with "+addedStake.toLocaleString()+" virtual Ecoin. Its bankroll is automatic; no owner funding is needed."});
   }
   if(action==="create"){
-   const stake=Number(body.stake),cardCount=Number(body.cardCount);
+   const stake=Number(body.stake),cardCount=Number(body.cardCount),addBot=body.addBot===true;
    if(!Number.isSafeInteger(stake)||stake<50||stake>50000||![1,2].includes(cardCount))return json(res,400,{error:"Choose 50–50,000 Ecoin per card and one or two cards."});
    const roundId=randomUUID(),now=Date.now(),amount=stake*cardCount,roundRef=db.collection("jackMateRounds").doc(roundId),controlRef=db.collection("jackMateControl").doc("active"),walletRef=db.collection("wallets").doc(uid),key="jack-mate:"+roundId+":entry",entryRef=roundRef.collection("players").doc(uid),privateRef=db.collection("jackMatePrivate").doc(roundId),ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
    await db.runTransaction(async(tx:any)=>{
@@ -119,7 +119,7 @@ export default async function handler(req:any,res:any){
     tx.create(privateRef,{deck:cardsDeck,cards:{[uid]:myCards}});
     tx.set(controlRef,{roundId,status:"open",createdAt:stamp});
    });
-   return json(res,201,{ok:true,roundId,message:"Round started. The shared two-minute timer is running."});
+   return json(res,201,{ok:true,roundId,message:addBot?"Round started with the VYBORA House Bot already seated. Its virtual bankroll is unlimited.":"Round started. The shared two-minute timer is running."});
   }
   if(action==="join"){
    const roundId=clean(body.roundId,80),cardCount=Number(body.cardCount);if(!roundId||![1,2].includes(cardCount))return json(res,400,{error:"Choose one or two cards to join."});
