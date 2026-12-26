@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/poker-reconnect-ttt-theme
+      - fix/hobby-function-limit
   pull_request:
     branches:
       - main
