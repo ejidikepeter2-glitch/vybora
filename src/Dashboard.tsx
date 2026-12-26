@@ -10,6 +10,7 @@ const CallCenter=lazy(()=>import("./CallCenter").then(m=>({default:m.CallCenter}
 import type {ActiveCall} from "./CallCenter";
 import {Home,Compass,Users,MessageCircle,Bell,Bookmark,UserRound,Settings,Search,Plus,Image,Send,LogOut,ChevronDown,MessageSquare,Share2,MoreHorizontal,Globe2,ShieldCheck,Menu as MenuIcon,Clapperboard,X,Camera,Video,Trash2,ShieldAlert,Radio,MessagesSquare,Image as ImageIcon} from "lucide-react";
 import "./dashboard.css";
+import "./layout-fix.css";
 import ProfileAvatar from "./ProfileAvatar";
 type Post={id:string;authorId:string;authorName:string;text:string;mediaUrl?:string;mediaType?:"image"|"video";createdAt?:{toDate?:()=>Date}|null};
 const nav=[["Home",Home],["Discover",Compass],["Explore",Compass],["Followers",Users],["Messages",MessageCircle],["Chat Rooms",Radio],["Forums",MessagesSquare],["Media Hub",ImageIcon],["Notifications",Bell],["Stories",Camera],["Reels",Clapperboard],["Saved",Bookmark],["Profile",UserRound]] as const;
