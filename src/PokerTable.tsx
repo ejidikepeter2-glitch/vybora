@@ -4,6 +4,14 @@ import {getIdToken} from "firebase/auth";
 import {ArrowLeft,RefreshCw,Users,LockKeyhole,Spade,Club,Trophy,Play,Copy} from "lucide-react";
 
 type Card={rank:number;suit:"S"|"H"|"D"|"C"};
+async function readApiJson(response:Response){
+ const raw=await response.text();
+ let data:any={};
+ try{data=raw?JSON.parse(raw):{};}catch{throw new Error(raw.trim().slice(0,240)||`Server returned HTTP ${response.status}.`);}
+ if(!response.ok)throw new Error(data.error||data.message||`Request failed (${response.status}).`);
+ return data;
+}
+
 type Seat={uid:string;name:string;isBot?:boolean;stack:number;committed:number;totalCommitted:number;folded:boolean;allIn:boolean;isDealer:boolean;holeCards:Card[]};
 type Table={id:string;name:string;visibility:"public"|"private";status:"waiting"|"playing"|"finished"|"cancelled";buyIn:number;fee:number;maxPlayers:number;pot:number;street:string;turn:number;currentBet:number;minRaise:number;communityCards:Card[];dealerIndex:number;turnDeadlineMs:number;seats:Seat[];isMyTurn:boolean;result?:{payouts:Record<string,number>;winnerIds?:string[];pots?:any[];hands?:Record<string,{name:string}>}|null};
 const symbols:Record<string,string>={S:"♠",H:"♥",D:"♦",C:"♣"};
@@ -14,7 +22,7 @@ export default function PokerTable({user,onBack}:{user:User;onBack:()=>void}){
  const request=useCallback(async(method:"GET"|"POST",body:Record<string,unknown>={},tableId?:string)=>{
   const token=await getIdToken(user),url=tableId?"/api/poker?tableId="+encodeURIComponent(tableId):"/api/poker";
   const response=await fetch(url,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json","X-Player-Name":user.displayName||user.email?.split("@")[0]||"VYBORA player"},...(method==="POST"?{body:JSON.stringify(body)}:{})});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||"Poker service is unavailable.");return data;
+  const data=await readApiJson(response);return data;
  },[user]);
  const refresh=useCallback(async(id?:string)=>{try{if(id){const d=await request("GET",{},id);setTable(d.table||null);}else{const d=await request("GET");setTables(d.tables||[]);}setError("");}catch(e){setError(e instanceof Error?e.message:"Unable to load Poker.");}},[request]);
  useEffect(()=>{if(!table){void refresh();return;}if(!["waiting","playing"].includes(table.status))return;const timer=window.setInterval(()=>void refresh(table.id),1800);return()=>window.clearInterval(timer);},[table?.id,table?.status,refresh]);
