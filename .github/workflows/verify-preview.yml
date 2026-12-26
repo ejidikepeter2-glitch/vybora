@@ -7,6 +7,7 @@ on:
       - feat/followers-reactions-post-controls
       - feat/vybora-responsive-layout-system
       - fix/vybora-inbox-la2-auth-refresh
+      - feature/poker-engine-and-jackmate-results
   workflow_dispatch:
 
 permissions:
@@ -26,6 +27,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Type-check and build
         run: npm run build
+      - name: Test game rules and hand evaluation
+        run: npm run test:games
       - name: Install Chromium for responsive checks
         run: npx playwright install --with-deps chromium
       - name: Check mobile, tablet and desktop viewports

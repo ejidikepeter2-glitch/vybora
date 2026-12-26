@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty",
-    "test:responsive": "playwright test"
+    "test:responsive": "playwright test",
+    "test:games": "node --experimental-strip-types --test server/game-engines.test.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
