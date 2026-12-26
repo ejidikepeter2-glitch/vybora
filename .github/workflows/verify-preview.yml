@@ -8,6 +8,7 @@ on:
       - feat/vybora-responsive-layout-system
       - fix/vybora-inbox-la2-auth-refresh
       - feature/poker-engine-and-jackmate-results
+      - fix/arcade-bot-and-api-errors
   workflow_dispatch:
 
 permissions:
