@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyTicMove, chooseTicAiMove, comparePokerHands, evaluateFive, evaluateHoldem, ticOutcome } from "./game-engines.ts";
+import { applyTicMove, chooseTicAiMove, comparePokerHands, evaluateFive, evaluateHoldem, ticOutcome, isValidTicTacToeStake, settleTicTacToeStake } from "./game-engines.ts";
 
 const c = (rank, suit = "S") => ({ rank, suit });
 
@@ -128,4 +128,19 @@ test("Poker showdown awards main and side pots to the correct eligible hands", (
   assert.equal(result.totalPot,500);
   assert.deepEqual(result.payouts,{short:300,middle:200});
   assert.deepEqual(result.pots.map(p=>p.amount),[300,200]);
+});
+
+
+test("Tic Tac Toe accepts only whole-number Ecoin stakes from 50 to 50,000", () => {
+  assert.equal(isValidTicTacToeStake(50), true);
+  assert.equal(isValidTicTacToeStake(50000), true);
+  assert.equal(isValidTicTacToeStake(49), false);
+  assert.equal(isValidTicTacToeStake(50001), false);
+  assert.equal(isValidTicTacToeStake(50.5), false);
+});
+
+test("Tic Tac Toe winner receives the two-player pool and a draw refunds both stakes", () => {
+  assert.deepEqual(settleTicTacToeStake(500, ["alice","bob"], "alice"), {pot:1000,payouts:{alice:1000}});
+  assert.deepEqual(settleTicTacToeStake(50, ["alice","bob"], null, true), {pot:100,payouts:{alice:50,bob:50}});
+  assert.throws(()=>settleTicTacToeStake(50001,["alice","bob"],"alice"),/50–50,000/);
 });
