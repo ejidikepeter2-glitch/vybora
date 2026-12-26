@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useState} from "react";
 import type {User} from "firebase/auth";
 import {getIdToken} from "firebase/auth";
-import {ArrowLeft,RefreshCw,Users,LockKeyhole,Spade,Club,Heart,Diamond,Trophy,Coins,Play,Copy} from "lucide-react";
+import {ArrowLeft,RefreshCw,Users,LockKeyhole,Spade,Club,Trophy,Play,Copy} from "lucide-react";
 
 type Card={rank:number;suit:"S"|"H"|"D"|"C"};
 type Seat={uid:string;name:string;stack:number;committed:number;totalCommitted:number;folded:boolean;allIn:boolean;isDealer:boolean;holeCards:Card[]};
