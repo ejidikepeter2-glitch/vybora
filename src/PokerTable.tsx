@@ -18,7 +18,7 @@ export default function PokerTable({user,onBack}:{user:User;onBack:()=>void}){
  },[user]);
  const refresh=useCallback(async(id?:string)=>{try{if(id){const d=await request("GET",{},id);setTable(d.table||null);}else{const d=await request("GET");setTables(d.tables||[]);}setError("");}catch(e){setError(e instanceof Error?e.message:"Unable to load Poker.");}},[request]);
  useEffect(()=>{if(!table){void refresh();return;}if(!["waiting","playing"].includes(table.status))return;const timer=window.setInterval(()=>void refresh(table.id),1800);return()=>window.clearInterval(timer);},[table?.id,table?.status,refresh]);
- const run=async(action:string,extra:Record<string,unknown>={})=>{setBusy(true);setError("");setNotice("");try{const d=await request("POST",{action,...extra,tableId:extra.tableId||table?.id});if(d.table)setTable(d.table);else if(table)await refresh(table.id);else await refresh();setNotice(d.message||"Poker action completed.");}catch(e){setError(e instanceof Error?e.message:"Poker action failed.");}finally{setBusy(false);}};
+ const run=async(action:string,extra:Record<string,unknown>={})=>{setBusy(true);setError("");setNotice("");try{const d=await request("POST",{action,...extra,tableId:extra.tableId||table?.id});if(action==="leave"){setTable(null);await refresh();}else if(d.table)setTable(d.table);else if(table)await refresh(table.id);else await refresh();setNotice(d.message||"Poker action completed.");}catch(e){setError(e instanceof Error?e.message:"Poker action failed.");}finally{setBusy(false);}};
  const mine=table?.seats.find(s=>s.uid===user.uid),owed=table?Math.max(0,table.currentBet-(mine?.committed||0)):0;
  const money=(n:number)=>n.toLocaleString()+" Ecoin";
  return <section className="vy-poker">
