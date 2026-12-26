@@ -175,5 +175,5 @@ export function applyPokerAction(state:PokerBettingState, uid:string, action:Pok
     if(!seat.folded&&!seat.allIn&&(!seat.acted||seat.committed<currentBet)){next=index;break;}
   }
   const roundComplete=next===-1;
-  return{state:{...state,seats,pot,currentBet,minRaise,turn:roundComplete?state.turn:next,street:roundComplete?"showdown":state.street},roundComplete};
+  return{state:{...state,seats,pot,currentBet,minRaise,turn:roundComplete?state.turn:next,street:state.street},roundComplete};
 }
