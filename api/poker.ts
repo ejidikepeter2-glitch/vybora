@@ -148,9 +148,9 @@ export default async function handler(req:any,res:any){
   }
   if(action==="add_bots"){
    const count=Number(body.count||1);if(count!==1)return json(res,400,{error:"Only one Poker bot can be added to a table."});
-   let updated:Table|null=null,spent=0;
-    if(t.seats.some(s=>s.uid.startsWith("__POKER_BOT__")))throw new Error("This table already has its one allowed House Bot.");const names=["AceBot"];for(let i=0;i<count;i++){const botId="__POKER_BOT__"+randomUUID();t.seats.push({uid:botId,name:names[randomInt(names.length)]+" "+randomInt(10,100),stack:t.buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false});}t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});updated=t;spent=0;
-   return json(res,200,{table:publicTable(id,updated!,{deck:[],holeCards:{}},uid),message:count+" Poker bot opponent(s) joined. Their virtual bankroll is unlimited; no player wallet or reserve is charged."});
+   let updated:Table|null=null;
+   await db.runTransaction(async(tx:any)=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table;if(t.ownerId!==uid)throw new Error("Only the table host can add the House Bot.");if(t.status!=="waiting")throw new Error("Bots can only be added before the hand starts.");if(t.seats.some(s=>s.uid.startsWith("__POKER_BOT__")))throw new Error("This table already has its one allowed House Bot.");if(t.seats.length>=t.maxPlayers)throw new Error("There is no free seat for the House Bot.");const botId="__POKER_BOT__"+randomUUID();t.seats=[...t.seats,{uid:botId,name:"AceBot "+randomInt(10,100),stack:t.buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}];t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});updated=t;});
+   return json(res,200,{table:publicTable(id,updated!,{deck:[],holeCards:{}},uid),message:"One House Bot joined the table. Its virtual bankroll is unlimited; no player wallet is charged."});
   }
   if(action==="start"){
    let result:Table|null=null;
