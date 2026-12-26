@@ -89,7 +89,7 @@ export default async function handler(req:any,res:any){
    let result:Table|null=null;
    await db.runTransaction(async(tx:any)=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table;
     if(t.status!=="waiting")throw new Error("This table has already started.");if(t.seats.some(s=>s.uid===uid))throw new Error("You are already seated.");if(t.seats.length>=t.maxPlayers)throw new Error("This table is full.");
-    const key="poker:"+id+":entry:"+uid;await debitEntry(tx,db,uid,t.buyIn+FEE,key,"Poker buy-in and 50 Ecoin game fee");
+    const key="poker:"+id+":entry:"+uid;await debitEntry(tx,db,uid,t.buyIn+FEE,id,key,"Poker buy-in and 50 Ecoin game fee");
     t.seats=[...t.seats,{uid,name,stack:t.buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}];t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});result=t;
    });
    return json(res,200,{table:publicTable(id,result!,{deck:[],holeCards:{}},uid),message:"You joined the Poker table."});
