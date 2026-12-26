@@ -138,9 +138,10 @@ export function applyPokerAction(state:PokerBettingState, uid:string, action:Pok
   if (actor.folded || actor.allIn || actor.stack <= 0) throw new Error("This player cannot act.");
   if (!validChipAmount(amount)) throw new Error("Invalid chip amount.");
   const owed=Math.max(0,state.currentBet-actor.committed);
-  if (action==="fold") actor.folded=true;
+  if (action==="fold") { actor.folded=true; actor.acted=true; }
   else if (action==="check") {
     if (owed!==0) throw new Error("You cannot check while facing a bet.");
+    actor.acted=true;
   } else if (action==="call") {
     if (owed===0) throw new Error("There is no bet to call.");
     const paid=Math.min(owed,actor.stack); actor.stack-=paid; actor.committed+=paid; actor.acted=true;
