@@ -19,7 +19,7 @@ function publicTable(id:string,t:Table,p:PrivateState,uid:string){
  const finished=t.status==="finished";
  return {id,name:t.name,visibility:t.visibility,status:t.status,buyIn:t.buyIn,fee:t.fee,maxPlayers:t.maxPlayers,pot:t.pot,street:t.street,turn:t.turn,currentBet:t.currentBet,minRaise:t.minRaise,communityCards:t.communityCards,dealerIndex:t.dealerIndex,createdAtMs:t.createdAtMs,updatedAtMs:t.updatedAtMs,seats:t.seats.map((s,i)=>({uid:s.uid,name:s.name,stack:s.stack,committed:s.committed,totalCommitted:s.totalCommitted,folded:s.folded,allIn:s.allIn,isDealer:i===t.dealerIndex,holeCards:finished?(p.holeCards[s.uid]||[]):s.uid===uid?(p.holeCards[s.uid]||[]):[]})),isMyTurn:t.status==="playing"&&t.seats[t.turn]?.uid===uid,result:t.result||null};
 }
-async function debitEntry(tx:any,db:any,uid:string,amount:number,key:string,description:string){
+async function debitEntry(tx:any,db:any,uid:string,amount:number,tableId:string,key:string,description:string){
  const walletRef=db.collection("wallets").doc(uid),ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
  const [walletSnap,ledgerSnap]=await Promise.all([tx.get(walletRef),tx.get(ledgerRef)]);
  if(ledgerSnap.exists)throw new Error("This Poker entry has already been processed.");
@@ -80,7 +80,7 @@ export default async function handler(req:any,res:any){
    const buyIn=Number(body.buyIn),maxPlayers=Number(body.maxPlayers||6),visibility=body.visibility==="private"?"private":"public";
    if(!Number.isSafeInteger(buyIn)||buyIn<1000||buyIn>1000000||!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>9)return json(res,400,{error:"Choose a buy-in from 1,000 to 1,000,000 Ecoin and 2–9 seats."});
    const id=randomUUID(),ref=tables.doc(id),key="poker:"+id+":entry:"+uid,table:Table={ownerId:uid,name:clean(body.name,40)||name+"'s table",visibility,status:"waiting",buyIn,fee:FEE,maxPlayers,seats:[{uid,name,stack:buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}],pot:0,street:"preflop",turn:0,currentBet:0,minRaise:BIG_BLIND,communityCards:[],dealerIndex:0,createdAtMs:now,updatedAtMs:now};
-   await db.runTransaction(async(tx:any)=>{await debitEntry(tx,db,uid,buyIn+FEE,key,"Poker buy-in and 50 Ecoin game fee");tx.create(ref,{...table,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});tx.create(privateTables.doc(id),{deck:[],holeCards:{},revealed:false,createdAt:FieldValue.serverTimestamp()});});
+   await db.runTransaction(async(tx:any)=>{await debitEntry(tx,db,uid,buyIn+FEE,id,key,"Poker buy-in and 50 Ecoin game fee");tx.create(ref,{...table,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});tx.create(privateTables.doc(id),{deck:[],holeCards:{},revealed:false,createdAt:FieldValue.serverTimestamp()});});
    return json(res,201,{table:publicTable(id,table,{deck:[],holeCards:{}},uid),message:"Poker table created. Invite friends or wait for players to join."});
   }
   const id=clean(body.tableId,100);if(!id)return json(res,400,{error:"A Poker table ID is required."});
