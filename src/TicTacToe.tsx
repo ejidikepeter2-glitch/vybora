@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useState} from "react";
 import type {User} from "firebase/auth";
 import {getIdToken} from "firebase/auth";
-import {ArrowLeft,Copy,RefreshCw,Users,UserRound,Brain,CheckCircle2,Clock3} from "lucide-react";
+import {ArrowLeft,Copy,RefreshCw,Users,UserRound,Brain,CheckCircle2,Clock3,ArrowRight} from "lucide-react";
 
 type Mark="X"|"O";
 async function readApiJson(response:Response){
@@ -13,8 +13,8 @@ async function readApiJson(response:Response){
 }
 
 type Match={id:string;visibility:"private"|"public"|"ai";status:"waiting"|"playing"|"finished"|"abandoned";board:(Mark|null)[];turn:Mark;players:{X:string;O:string|null};playerNames?:Record<string,string>;createdAtMs:number;updatedAtMs:number;stake:number;pot:number;payouts:Record<string,number>;winner:string|null;result?:{winningMark:Mark|"draw";draw:boolean}|null;difficulty?:string|null;inviteCode?:string|null;myMark:Mark|null;isMyTurn:boolean;isAi:boolean};
-export default function TicTacToe({user,onBack}:{user:User;onBack:()=>void}){
- const [match,setMatch]=useState<Match|null>(null),[invite,setInvite]=useState(""),[difficulty,setDifficulty]=useState<"easy"|"medium"|"hard">("medium"),[stake,setStake]=useState("50"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+export default function TicTacToe({user,onBack,friends=[],initialMatchId}:{user:User;onBack:()=>void;friends?:{id:string;displayName:string}[];initialMatchId?:string}){
+ const [match,setMatch]=useState<Match|null>(null),[invite,setInvite]=useState(""),[difficulty,setDifficulty]=useState<"easy"|"medium"|"hard">("medium"),[stake,setStake]=useState("50"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[inviteFriendId,setInviteFriendId]=useState("");
  const call=useCallback(async(action:string,extra:Record<string,unknown>={})=>{
   const token=await getIdToken(user);
   const response=await fetch("/api/tic-tac-toe",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json","X-Player-Name":user.displayName||user.email?.split("@")[0]||"VYBORA player"},body:JSON.stringify({action,...extra})});
@@ -25,10 +25,11 @@ export default function TicTacToe({user,onBack}:{user:User;onBack:()=>void}){
   const response=await fetch(url,{headers:{Authorization:"Bearer "+token}}),data=await readApiJson(response);
   setMatch(data.match||null);
  },[user]);
- useEffect(()=>{void load().catch(e=>setError(e.message));},[load]);
+ useEffect(()=>{void load(initialMatchId).catch(e=>setError(e.message));},[load,initialMatchId]);
  useEffect(()=>{if(!match||!["waiting","playing"].includes(match.status))return;const timer=window.setInterval(()=>{void load(match.id).catch(e=>setError(e.message));},1800);return()=>window.clearInterval(timer);},[match?.id,match?.status,load]);
  const run=async(action:string,extra:Record<string,unknown>={})=>{setBusy(true);setError("");setNotice("");try{const result=await call(action,extra);if(result.match)setMatch(result.match);else await load();setNotice(result.message||"Done.");}catch(e){setError(e instanceof Error?e.message:"Something went wrong.");}finally{setBusy(false);}};
  const create=(kind:"private"|"public"|"ai")=>void run(kind==="ai"?"ai_create":"create",kind==="ai"?{difficulty}:{visibility:kind,stake:Number(stake)});
+ const inviteFriend=async()=>{const target=friends.find(f=>f.id===inviteFriendId);if(!target)return;setBusy(true);setError("");setNotice("");try{const created=await call("create",{visibility:"private",stake:Number(stake)});if(!created.match)throw new Error("Could not create the private match.");setMatch(created.match);const token=await getIdToken(user),response=await fetch("/api/game-invites",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json","X-Player-Name":user.displayName||user.email?.split("@")[0]||"VYBORA player"},body:JSON.stringify({action:"create",game:"tic-tac-toe",matchId:created.match.id,recipientId:target.id,recipientName:target.displayName})}),data=await readApiJson(response);setNotice(data.message||"Invitation sent.");}catch(e){setError(e instanceof Error?e.message:"Could not send invitation.");}finally{setBusy(false);}};
  const playerName=(id:string|null)=>!id?"Waiting for player":id==="__VYBORA_AI__"?"VYBORA AI":id===user.uid?"You":match?.playerNames?.[id]||"Opponent";
  return <section className="vy-ttt">
   <header className="vy-ttt-head"><button onClick={onBack} aria-label="Back to games"><ArrowLeft/></button><div><span>VYBORA ARCADE</span><h2>Tic Tac Toe</h2><p>Challenge a friend, find a live opponent or play the AI.</p></div><span className="vy-ttt-symbol">×○</span></header>
@@ -38,6 +39,7 @@ export default function TicTacToe({user,onBack}:{user:User;onBack:()=>void}){
    <div className="vy-ttt-mode"><Brain/><div><b>Play against AI</b><small>Choose your difficulty. You play as X.</small></div><select value={difficulty} onChange={e=>setDifficulty(e.target.value as any)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select><button onClick={()=>create("ai")} disabled={busy}>Play AI</button></div>
    <div className="vy-ttt-mode"><Users/><div><b>Public matchmaking</b><small>Join a waiting match or create a public one.</small></div><button onClick={()=>void run("matchmake",{stake:Number(stake)})} disabled={busy||!Number.isSafeInteger(Number(stake))||Number(stake)<50||Number(stake)>50000}>Find opponent</button></div>
    <div className="vy-ttt-mode"><UserRound/><div><b>Private match</b><small>Create a room and share its invite code.</small></div><button onClick={()=>create("private")} disabled={busy||!Number.isSafeInteger(Number(stake))||Number(stake)<50||Number(stake)>50000}>Create room</button></div>
+   <div className="vy-ttt-invite-friend"><div><b>Invite a friend directly</b><small>Send a private match invitation to their Inbox and notifications. They can accept to join instantly.</small></div><select value={inviteFriendId} onChange={e=>setInviteFriendId(e.target.value)}><option value="">Choose a VYBORA friend</option>{friends.map(f=><option key={f.id} value={f.id}>{f.displayName}</option>)}</select><button onClick={()=>void inviteFriend()} disabled={busy||!inviteFriendId||!Number.isSafeInteger(Number(stake))||Number(stake)<50||Number(stake)>50000}>Invite friend <ArrowRight size={15}/></button></div>
    <form className="vy-ttt-join" onSubmit={e=>{e.preventDefault();void run("join",{matchId:invite.trim()});}}><label>Join a friend's room<input value={invite} onChange={e=>setInvite(e.target.value.toUpperCase())} placeholder="Enter invite code or match ID"/></label><button disabled={busy||!invite.trim()}>Join match</button></form>
   </div>:<div className="vy-ttt-match">
    <div className="vy-ttt-matchbar"><span className={match.status==="waiting"?"waiting":"live"}>{match.status==="waiting"?"WAITING FOR PLAYER":"LIVE MATCH"}</span><span>{match.visibility==="ai"?"VS AI":match.visibility==="private"?"PRIVATE ROOM":"PUBLIC MATCH"}{match.stake>0?" · "+match.stake.toLocaleString()+" Ecoin stake":""}</span><button onClick={()=>void load(match.id)} title="Refresh"><RefreshCw size={16}/></button></div>
