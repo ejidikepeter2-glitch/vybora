@@ -15,12 +15,13 @@ export default async function handler(req:any,res:any){try{
  const b=req.body&&typeof req.body==="object"?req.body:{},action=clean(b.action,24),invites=db.collection("gameInvites");
  if(action==="create"){
   const game=clean(b.game,24),matchId=clean(b.matchId,100),recipientId=clean(b.recipientId,128),recipientName=clean(b.recipientName,80);
-  if(!["jack-mate","tic-tac-toe"].includes(game)||!matchId||!recipientId||recipientId===uid)return json(res,400,{error:"Choose a valid game and another VYBORA member."});
+  if(!["jack-mate","tic-tac-toe","cricket"].includes(game)||!matchId||!recipientId||recipientId===uid)return json(res,400,{error:"Choose a valid game and another VYBORA member."});
   const profile=await db.collection("profiles").doc(recipientId).get();if(!profile.exists)return json(res,404,{error:"That VYBORA profile could not be found."});
-  const matchRef=game==="jack-mate"?db.collection("jackMateRounds").doc(matchId):db.collection("ticTacToeMatches").doc(matchId),snap=await matchRef.get();
+  const matchRef=game==="jack-mate"?db.collection("jackMateRounds").doc(matchId):game==="cricket"?db.collection("cricketMatches").doc(matchId):db.collection("ticTacToeMatches").doc(matchId),snap=await matchRef.get();
   if(!snap.exists)return json(res,404,{error:"The game room no longer exists."});
   const m=snap.data()||{};
   if(game==="jack-mate"){const control=await db.collection("jackMateControl").doc("active").get();if(m.status!=="open"||control.data()?.roundId!==matchId||!(await matchRef.collection("players").doc(uid).get()).exists)return json(res,409,{error:"You can invite a friend only to your active Jack n Mate round."});if((m.playerIds||[]).includes(recipientId))return json(res,409,{error:"That player has already joined this round."});}
+  else if(game==="cricket"){if(m.status!=="waiting"||m.players?.X!==uid||m.players?.O)return json(res,409,{error:"This Cricket match is no longer waiting for an opponent."});}
   else if(m.status!=="waiting"||m.players?.X!==uid||m.players?.O)return json(res,409,{error:"This Tic Tac Toe room is no longer waiting for an opponent."});
   const inviteId=randomUUID(),stamp=FieldValue.serverTimestamp(),title=game==="jack-mate"?"Jack n Mate invitation":"Tic Tac Toe invitation",body=name+" invited you to join a "+(game==="jack-mate"?"Jack n Mate round":"Tic Tac Toe match")+(Number(m.stake||0)?" with "+Number(m.stake).toLocaleString()+" Ecoin entry.":".");
   const messageRef=db.collection("messages").doc(),notificationRef=db.collection("notifications").doc();
@@ -33,7 +34,7 @@ export default async function handler(req:any,res:any){try{
   const inviteRef=invites.doc(inviteId),snap=await inviteRef.get();if(!snap.exists)return json(res,404,{error:"Invitation not found."});const inv=snap.data()||{};
   if(inv.recipientId!==uid)return json(res,403,{error:"Only the invited player can respond."});
   if(inv.status!=="pending")return json(res,409,{error:"This invitation has already been answered."});
-  const matchRef=inv.game==="jack-mate"?db.collection("jackMateRounds").doc(inv.matchId):db.collection("ticTacToeMatches").doc(inv.matchId),messageQuery=await db.collection("messages").where("gameInvite.id","==",inviteId).limit(1).get(),messageRef=messageQuery.empty?null:messageQuery.docs[0].ref,notificationRef=db.collection("notifications").doc();
+  const matchRef=inv.game==="jack-mate"?db.collection("jackMateRounds").doc(inv.matchId):inv.game==="cricket"?db.collection("cricketMatches").doc(inv.matchId):db.collection("ticTacToeMatches").doc(inv.matchId),messageQuery=await db.collection("messages").where("gameInvite.id","==",inviteId).limit(1).get(),messageRef=messageQuery.empty?null:messageQuery.docs[0].ref,notificationRef=db.collection("notifications").doc();
   if(decision==="decline"){await db.runTransaction(async(tx:any)=>{const current=await tx.get(inviteRef);if(!current.exists||current.data()?.status!=="pending"||current.data()?.recipientId!==uid)throw new Error("Invitation has already been answered.");tx.update(inviteRef,{status:"declined",respondedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});if(messageRef)tx.update(messageRef,{ "gameInvite.status":"declined", "gameInvite.respondedAt":FieldValue.serverTimestamp()});tx.create(notificationRef,{receiverId:inv.inviterId,actorId:uid,actorName:name,type:"game_invite_declined",title:"Game invitation declined",body:name+" declined your "+inv.game+" invitation.",link:"Messages",read:false,createdAt:FieldValue.serverTimestamp()});});return json(res,200,{ok:true,message:"Invitation declined."});}
   let joinedMatch:any=null;
   await db.runTransaction(async(tx:any)=>{
@@ -54,6 +55,13 @@ export default async function handler(req:any,res:any){try{
     tx.update(matchRef,{pot:Number(m.pot||0)+amount,playerCount:Number(m.playerCount||0)+1});
     tx.update(privateRef,{deck:remaining,cards});
     joinedMatch={id:inv.matchId,game:"jack-mate"};
+   }else if(inv.game==="cricket"){
+    const stake=Number(m.stake||0),privateRef=db.collection("cricketPrivate").doc(inv.matchId),controlRef=db.collection("cricketMatchControl").doc(inv.matchId),playerRef=matchRef.collection("players").doc(uid),privateSnap=await tx.get(privateRef);
+    if(m.status!=="waiting"||m.players?.X!==inv.inviterId||m.players?.O)throw new Error("The Cricket match is no longer waiting.");
+    await reserve(tx,db,uid,stake,"cricket",inv.matchId);
+    tx.update(matchRef,{status:"playing",pot:Number(m.pot||0)+stake,"players.O":uid,"playerNames.O":name,playerIds:[...(m.playerIds||[m.players.X]),uid],updatedAtMs:Date.now(),updatedAt:stamp});
+    tx.set(playerRef,{uid,name,joinedAt:Date.now()},{merge:true});
+    joinedMatch={id:inv.matchId,game:"cricket"};
    }else{
     if(m.status!=="waiting"||m.players?.X!==inv.inviterId||m.players?.O)throw new Error("The Tic Tac Toe room is no longer waiting.");
     const stake=Number(m.stake||0);await reserve(tx,db,uid,stake,"tic-tac-toe",inv.matchId);
