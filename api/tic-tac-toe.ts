@@ -6,7 +6,7 @@ const clean=(value:unknown,max=120)=>typeof value==="string"?value.trim().slice(
 const json=(res:any,status:number,data:unknown)=>res.status(status).json(data);
 const validBoard=(value:any):value is TicBoard=>Array.isArray(value)&&value.length===9&&value.every(v=>v===null||v==="X"||v==="O");
 function publicMatch(id:string,data:any,uid:string){
- return {id,visibility:data.visibility,status:data.status,board:data.board,turn:data.turn,players:data.players,createdAtMs:data.createdAtMs,updatedAtMs:data.updatedAtMs,winner:data.winner||null,result:data.result||null,difficulty:data.difficulty||null,inviteCode:data.inviteCode||null,myMark:data.players?.X===uid?"X":data.players?.O===uid?"O":null,isMyTurn:data.status==="playing"&&(data.turn==="X"?data.players?.X===uid:data.players?.O===uid),isAi:data.players?.O==="__VYBORA_AI__"};
+ return {id,visibility:data.visibility,status:data.status,board:data.board,turn:data.turn,players:data.players,playerNames:data.playerNames||{},createdAtMs:data.createdAtMs,updatedAtMs:data.updatedAtMs,winner:data.winner||null,result:data.result||null,difficulty:data.difficulty||null,inviteCode:data.inviteCode||null,myMark:data.players?.X===uid?"X":data.players?.O===uid?"O":null,isMyTurn:data.status==="playing"&&(data.turn==="X"?data.players?.X===uid:data.players?.O===uid),isAi:data.players?.O==="__VYBORA_AI__"};
 }
 export default async function handler(req:any,res:any){
  try{
@@ -18,8 +18,9 @@ export default async function handler(req:any,res:any){
   if(req.method==="GET"){
    const id=clean(req.query?.matchId,80);
    if(id){const snap=await matches.doc(id).get();if(!snap.exists)return json(res,404,{error:"Match not found."});const data=snap.data()||{};if(![data.players?.X,data.players?.O].includes(uid))return json(res,403,{error:"This match is private to its players."});return json(res,200,{match:publicMatch(id,data,uid)});}
-   const snap=await matches.where("playerIds","array-contains",uid).orderBy("updatedAtMs","desc").limit(1).get();
-   return json(res,200,{match:snap.empty?null:publicMatch(snap.docs[0].id,snap.docs[0].data(),uid)});
+   const snap=await matches.where("playerIds","array-contains",uid).get();
+   const latest=snap.docs.sort((a:any,b:any)=>Number(b.data()?.updatedAtMs||0)-Number(a.data()?.updatedAtMs||0))[0];
+   return json(res,200,{match:latest?publicMatch(latest.id,latest.data(),uid):null});
   }
   if(req.method!=="POST")return json(res,405,{error:"Method not allowed."});
   const body=req.body&&typeof req.body==="object"?req.body:{},action=clean(body.action,24),now=Date.now();
@@ -45,9 +46,9 @@ export default async function handler(req:any,res:any){
   }
   if(action==="join"){
    const id=clean(body.matchId,80);if(!id)return json(res,400,{error:"Enter a match invite code."});
-   const ref=matches.doc(id),snap=await ref.get();if(!snap.exists)return json(res,404,{error:"Match not found. Check the invite code."});
+   let ref=matches.doc(id),snap=await ref.get();if(!snap.exists){const found=await matches.where("inviteCode","==",id.toUpperCase()).limit(1).get();if(found.empty)return json(res,404,{error:"Match not found. Check the invite code."});ref=found.docs[0].ref;}
    await db.runTransaction(async(tx:any)=>{const current=await tx.get(ref);if(!current.exists)throw new Error("Match not found.");const data=current.data()||{};if(data.status!=="waiting")throw new Error("This match is no longer waiting for a player.");if(data.players?.X===uid)throw new Error("You created this match. Invite another player.");tx.update(ref,{status:"playing","players.O":uid,playerIds:[...(data.playerIds||[data.players.X]),uid],["playerNames."+uid]:name,updatedAtMs:Date.now(),updatedAt:FieldValue.serverTimestamp()});});
-   const latest=await ref.get();return json(res,200,{match:publicMatch(id,latest.data(),uid),message:"You joined the match."});
+   const latest=await ref.get();return json(res,200,{match:publicMatch(ref.id,latest.data(),uid),message:"You joined the match."});
   }
   if(action==="move"){
    const id=clean(body.matchId,80),index=Number(body.index);if(!id||!Number.isInteger(index)||index<0||index>8)return json(res,400,{error:"Choose a valid square."});
