@@ -101,9 +101,14 @@ export default async function handler(req:any,res:any){
   if(req.method==="GET"){
    const id=clean(req.query?.tableId,100);
    if(!id){const list=await tables.where("status","==","waiting").limit(40).get();return json(res,200,{tables:list.docs.map((d:any)=>{const t=d.data() as Table;return{id:d.id,name:t.name,visibility:t.visibility,buyIn:t.buyIn,fee:t.fee,seats:t.seats.length,maxPlayers:t.maxPlayers,createdAtMs:t.createdAtMs};}).filter((t:any)=>t.visibility==="public")});}
-   const snap=await tables.doc(id).get();if(!snap.exists)return json(res,404,{error:"Poker table not found."});const t=snap.data() as Table;
-   if(!t.seats.some(s=>s.uid===uid))return json(res,403,{error:"You are not seated at this table."});
-   const pSnap=await privateTables.doc(id).get();return json(res,200,{table:publicTable(id,t,(pSnap.data()||{deck:[],holeCards:{}}) as PrivateState,uid)});
+   const ref=tables.doc(id),privateRef=privateTables.doc(id);
+   const allowed=await db.runTransaction(async(tx:any)=>{const [snap,pSnap]=await Promise.all([tx.get(ref),tx.get(privateRef)]);if(!snap.exists)return{missing:true};const t=snap.data() as Table,p=(pSnap.data()||{deck:[],holeCards:{}}) as PrivateState;if(!t.seats.some(s=>s.uid===uid))return{forbidden:true};let changed=false;
+    for(let step=0;step<18&&t.status==="playing";step++){const actor=t.seats[t.turn];if(!actor)break;const isBot=actor.uid.startsWith("__POKER_BOT__"),expired=Date.now()-Number(t.turnStartedAtMs||0)>=30000;if(!isBot&&!expired)break;const choice=isBot?botAction(t,p,actor):(t.currentBet>actor.committed?{action:"fold" as PokerAction}:{action:"check" as PokerAction});await advanceAction(tx,db,id,t,p,actor.uid,choice.action,choice.amount||0);changed=true;if(t.status==="finished")break;}
+    if(changed&&t.status==="playing"){t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,pot:t.pot,street:t.street,turn:t.turn,currentBet:t.currentBet,minRaise:t.minRaise,communityCards:t.communityCards,turnStartedAtMs:t.turnStartedAtMs,status:t.status,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});tx.set(privateRef,p,{merge:true});}
+    return{table:t,privateState:p};
+   });
+   if((allowed as any).missing)return json(res,404,{error:"Poker table not found."});if((allowed as any).forbidden)return json(res,403,{error:"You are not seated at this table."});
+   return json(res,200,{table:publicTable(id,(allowed as any).table,(allowed as any).privateState,uid)});
   }
   if(req.method!=="POST")return json(res,405,{error:"Method not allowed."});
   const body=req.body&&typeof req.body==="object"?req.body:{},action=clean(body.action,24),now=Date.now();
