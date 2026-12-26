@@ -111,6 +111,7 @@ export type PokerSeat = {
   folded: boolean;
   allIn: boolean;
   acted: boolean;
+  totalCommitted?: number;
 };
 export type PokerBettingState = {
   seats: PokerSeat[];
@@ -163,6 +164,7 @@ export function applyPokerAction(state:PokerBettingState, uid:string, action:Pok
     if(wasRaise)for(let i=0;i<seats.length;i++)if(i!==state.turn&&!seats[i].folded&&!seats[i].allIn)seats[i].acted=false;
   } else throw new Error("Unknown poker action.");
   const paid=actor.committed-state.seats[state.turn].committed;
+  actor.totalCommitted=Number(state.seats[state.turn].totalCommitted||0)+paid;
   const pot=state.pot+paid;
   const currentBet=Math.max(state.currentBet,actor.committed);
   const raiseSize=currentBet-state.currentBet;
@@ -176,4 +178,46 @@ export function applyPokerAction(state:PokerBettingState, uid:string, action:Pok
   }
   const roundComplete=next===-1;
   return{state:{...state,seats,pot,currentBet,minRaise,turn:roundComplete?state.turn:next,street:state.street},roundComplete};
+}
+
+
+export type PokerShowdownSeat = PokerSeat & { holeCards: PokerCard[] };
+export type PokerShowdownResult = {
+  payouts: Record<string,number>;
+  totalPot: number;
+  hands: Record<string,PokerHand>;
+  pots: Array<{amount:number;eligible:string[];winners:string[]}>;
+};
+
+/** Resolve main and side pots from total hand contributions. Folded contributions remain in the pot. */
+export function resolvePokerShowdown(seats:PokerShowdownSeat[],communityCards:PokerCard[]):PokerShowdownResult {
+  if(!Array.isArray(seats)||seats.length<2||seats.length>9)throw new Error("A showdown requires two to nine seats.");
+  if(communityCards.length!==5)throw new Error("A showdown requires five community cards.");
+  const allCards=[...communityCards,...seats.flatMap(s=>s.holeCards||[])];
+  if(new Set(allCards.map(c=>c.rank+c.suit)).size!==allCards.length)throw new Error("Duplicate cards are not allowed.");
+  const hands:Record<string,PokerHand>={};
+  for(const seat of seats){
+    if(!seat.uid||!Array.isArray(seat.holeCards)||seat.holeCards.length!==2)throw new Error("Every player must have two private cards.");
+    if(!seat.folded)hands[seat.uid]=evaluateHoldem([...seat.holeCards,...communityCards]);
+    if(!Number.isSafeInteger(Number(seat.totalCommitted||0))||Number(seat.totalCommitted||0)<0)throw new Error("Invalid total contribution.");
+  }
+  const levels=[...new Set(seats.map(s=>Number(s.totalCommitted||0)).filter(v=>v>0))].sort((a,b)=>a-b);
+  const payouts:Record<string,number>={},pots:PokerShowdownResult["pots"]=[];
+  let previous=0,totalPot=0;
+  for(const level of levels){
+    const contributors=seats.filter(s=>Number(s.totalCommitted||0)>=level);
+    const amount=(level-previous)*contributors.length;previous=level;
+    if(amount<=0)continue;
+    totalPot+=amount;
+    let eligible=contributors.filter(s=>!s.folded);
+    if(!eligible.length)eligible=seats.filter(s=>!s.folded);
+    if(!eligible.length)throw new Error("A showdown must have at least one active player.");
+    let best=hands[eligible[0].uid];
+    for(const seat of eligible.slice(1))if(comparePokerHands(hands[seat.uid],best)>0)best=hands[seat.uid];
+    const winners=eligible.filter(s=>comparePokerHands(hands[s.uid],best)===0).map(s=>s.uid).sort();
+    const share=Math.floor(amount/winners.length),remainder=amount%winners.length;
+    winners.forEach((uid,index)=>payouts[uid]=(payouts[uid]||0)+share+(index<remainder?1:0));
+    pots.push({amount,eligible:eligible.map(s=>s.uid),winners});
+  }
+  return{payouts,totalPot,hands,pots};
 }
