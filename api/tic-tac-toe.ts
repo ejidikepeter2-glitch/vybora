@@ -35,9 +35,9 @@ export default async function handler(req:any,res:any){
   if(action==="matchmake"){
    const queueRef=queue.doc(uid),newId=randomUUID(),newRef=matches.doc(newId);
    const result=await db.runTransaction(async(tx:any)=>{
-    const [queueSnap,waiting]=await Promise.all([tx.get(queueRef),tx.get(matches.where("visibility","==","public").where("status","==","waiting").limit(20))]);
+    const [queueSnap,waiting]=await Promise.all([tx.get(queueRef),tx.get(matches.where("status","==","waiting").limit(50))]);
     if(queueSnap.exists){const queuedId=String(queueSnap.data()?.matchId||"");const queued=queuedId?await tx.get(matches.doc(queuedId)):null;if(queued?.exists&&queued.data()?.status==="waiting"&&queued.data()?.players?.X===uid)return{id:queuedId,data:queued.data(),created:false};}
-    const opponent=waiting.docs.find((d:any)=>d.data()?.players?.X!==uid);
+    const opponent=waiting.docs.find((d:any)=>d.data()?.visibility==="public"&&d.data()?.players?.X!==uid);
     if(opponent){const data=opponent.data();const updated={...data,status:"playing",players:{...data.players,O:uid},playerIds:[...(data.playerIds||[data.players.X]),uid],playerNames:{...(data.playerNames||{}),[uid]:name},updatedAtMs:now};tx.update(opponent.ref,{status:"playing","players.O":uid,playerIds:updated.playerIds,["playerNames."+uid]:name,updatedAtMs:now,updatedAt:FieldValue.serverTimestamp()});tx.delete(queueRef);return{id:opponent.id,data:updated,created:false};}
     const data={visibility:"public",status:"waiting",board:Array(9).fill(null),turn:"X",players:{X:uid,O:null},playerIds:[uid],playerNames:{[uid]:name},difficulty:null,inviteCode:null,createdAtMs:now,updatedAtMs:now,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()};
     tx.create(newRef,data);tx.set(queueRef,{matchId:newId,createdAt:FieldValue.serverTimestamp()});return{id:newId,data,created:true};
