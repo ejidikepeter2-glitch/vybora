@@ -159,19 +159,9 @@ export default async function handler(req:any,res:any){
    await db.runTransaction(async(tx:any)=>{
     const [snap,pSnap]=await Promise.all([tx.get(ref),tx.get(privateRef)]);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table,p=(pSnap.data()||{deck:[],holeCards:{}}) as PrivateState;
     if(t.status!=="playing")throw new Error("This hand is not active.");if(!t.seats.some(s=>s.uid===uid))throw new Error("You are not seated at this table.");
-    const applied=applyPokerAction(buildBettingState(t),uid,pokerAction,amount);t.seats=applied.state.seats as Seat[];t.pot=applied.state.pot;t.currentBet=applied.state.currentBet;t.minRaise=applied.state.minRaise;t.turn=applied.state.turn;t.street=applied.state.street;
-    const live=t.seats.filter(s=>!s.folded);
-    if(live.length===1){const payouts:Record<string,number>={[live[0].uid]:t.pot};await creditPlayers(tx,db,id,t,p,payouts,{winner:live[0].uid,winningHand:null,pots:[{amount:t.pot,winners:[live[0].uid]}]});}
-    else if(applied.roundComplete){
-     if(t.street==="river"){t.street="showdown";const showdown=resolvePokerShowdown(t.seats.map(s=>({...s,holeCards:p.holeCards[s.uid]||[]})),t.communityCards);await creditPlayers(tx,db,id,t,p,showdown.payouts,{winnerIds:Object.keys(showdown.payouts),pots:showdown.pots,hands:showdown.hands});}
-     else{
-      revealNext(t,p);
-      const actionable=t.seats.some(s=>!s.folded&&!s.allIn&&s.stack>0);
-      if(!actionable){runOut(t,p);const showdown=resolvePokerShowdown(t.seats.map(s=>({...s,holeCards:p.holeCards[s.uid]||[]})),t.communityCards);await creditPlayers(tx,db,id,t,p,showdown.payouts,{winnerIds:Object.keys(showdown.payouts),pots:showdown.pots,hands:showdown.hands});}
-      else{t.turn=nextSeat(t.seats,t.dealerIndex);if(t.turn<0)throw new Error("No active player can act.");}
-     }
-    }
-    if(t.status==="playing"){t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,pot:t.pot,street:t.street,turn:t.turn,currentBet:t.currentBet,minRaise:t.minRaise,communityCards:t.communityCards,status:t.status,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});tx.set(privateRef,p,{merge:true});}
+    await advanceAction(tx,db,id,t,p,uid,pokerAction,amount);
+    for(let step=0;step<18&&t.status==="playing";step++){const actor=t.seats[t.turn];if(!actor||!actor.uid.startsWith("__POKER_BOT__"))break;const choice=botAction(t,p,actor);await advanceAction(tx,db,id,t,p,actor.uid,choice.action,choice.amount||0);}
+    if(t.status==="playing"){t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,pot:t.pot,street:t.street,turn:t.turn,currentBet:t.currentBet,minRaise:t.minRaise,communityCards:t.communityCards,turnStartedAtMs:t.turnStartedAtMs,status:t.status,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});tx.set(privateRef,p,{merge:true});}
     result=t;privateResult=p;
    });
    return json(res,200,{table:publicTable(id,result!,privateResult,uid),message:result!.status==="finished"?"The Poker hand is settled and Ecoin payouts have been credited.":"Action accepted."});
