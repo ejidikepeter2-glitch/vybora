@@ -21,3 +21,5 @@ VYBORA authentication milestone built with React, TypeScript, Vite and Firebase 
 Never commit .env.local, service-account JSON, private keys or server secrets.
 
 The social feed, messaging, storage, gaming, moderation and admin services remain separate implementation milestones. This authentication screen does not invent sample users or posts.
+
+Arcade bot policy: Poker tables support at most one House Bot, added by the table host before a hand begins. Jack n Mate supports at most one preselected House Bot per round. Bots use virtual game stacks and do not debit a player wallet.

@@ -87,10 +87,26 @@ async function advanceAction(tx:any,db:any,id:string,t:Table,p:PrivateState,uid:
  t.turnStartedAtMs=Date.now();
 }
 function botAction(t:Table,p:PrivateState,seat:Seat):{action:PokerAction;amount?:number}{
- const owed=Math.max(0,t.currentBet-seat.committed);
- if(!owed)return{action:"check"};
- const hole=p.holeCards[seat.uid]||[],pair=hole.length===2&&hole[0].rank===hole[1].rank,high=hole.length===2&&Math.max(hole[0].rank,hole[1].rank)>=12;
- return owed<=Math.min(seat.stack,BIG_BLIND*4)&&(pair||high)?{action:"call"}:{action:"fold"};
+ const owed=Math.max(0,t.currentBet-seat.committed),hole=p.holeCards[seat.uid]||[],board=t.communityCards||[];
+ if(hole.length!==2)return owed?{action:"fold"}:{action:"check"};
+ const [a,b]=hole,high=Math.max(a.rank,b.rank),low=Math.min(a.rank,b.rank),pocket=a.rank===b.rank,suited=a.suit===b.suit,connected=high-low<=2;
+ const boardRanks=board.map(c=>c.rank),topBoard=boardRanks.length?Math.max(...boardRanks):0,pairedBoard=boardRanks.includes(a.rank)||boardRanks.includes(b.rank);
+ const boardFlushDraw=suited&&board.filter(c=>c.suit===a.suit).length>=2,boardStraightDraw=connected&&boardRanks.some(r=>Math.abs(r-high)<=2||Math.abs(r-low)<=2);
+ let strength=high/2;
+ if(pocket)strength=8+high/4;
+ if(pairedBoard)strength=Math.max(strength,6.5+high/5);
+ if(high>=topBoard&&high>=12)strength+=1.5;
+ if(suited)strength+=.8;if(connected)strength+=.6;
+ if(boardFlushDraw)strength+=1.2;if(boardStraightDraw)strength+=.8;
+ if(t.street==="preflop"&&pocket)strength+=1.5;
+ const potOdds=owed/Math.max(1,t.pot+owed),affordable=owed<=seat.stack;
+ const confidence=Math.min(.92,Math.max(.04,(strength-3)/12));
+ if(!owed){
+  if(strength>=9&&seat.stack>=BIG_BLIND*2&&randomInt(100)<28)return{action:"bet",amount:Math.min(seat.stack,Math.max(BIG_BLIND,Math.floor(Math.max(t.pot,BIG_BLIND)*.35)))};
+  return{action:"check"};
+ }
+ const bluffChance=potOdds<.12?randomInt(100)<9:false;
+ return affordable&&(confidence>potOdds+.08||bluffChance)?{action:"call"}:{action:"fold"};
 }
 export default async function handler(req:any,res:any){
  try{
@@ -131,10 +147,10 @@ export default async function handler(req:any,res:any){
    return json(res,200,{table:publicTable(id,result!,{deck:[],holeCards:{}},uid),message:"You joined the Poker table."});
   }
   if(action==="add_bots"){
-   const count=Number(body.count||1);if(!Number.isInteger(count)||count<1||count>8)return json(res,400,{error:"Choose one to eight Poker bots."});
-   let updated:Table|null=null,spent=0;
-   await db.runTransaction(async(tx:any)=>{const [snap,houseSnap]=await Promise.all([tx.get(ref),tx.get(db.collection("jackMateHouse").doc("treasury"))]);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table;if(t.status!=="waiting")throw new Error("Bots can only be added before the hand starts.");if(!t.seats.some(s=>s.uid===uid))throw new Error("Only a seated player can add bots.");if(t.seats.length+count>t.maxPlayers)throw new Error("There are not enough empty seats for that many bots.");const total=count*(t.buyIn+FEE),houseBalance=Number(houseSnap.data()?.ecoinBalance||0);if(!Number.isSafeInteger(houseBalance)||houseBalance<total)throw new Error("The Arcade bot reserve needs "+total.toLocaleString()+" Ecoin for these bots and fees.");const names=["AceBot","NovaBot","BlazeBot","RiverBot","PixelBot","OrbitBot","LuckyBot","RoyalBot"];for(let i=0;i<count;i++){const botId="__POKER_BOT__"+randomUUID();t.seats.push({uid:botId,name:names[randomInt(names.length)]+" "+randomInt(10,100),stack:t.buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false});}t.updatedAtMs=Date.now();const stamp=FieldValue.serverTimestamp();tx.update(ref,{seats:t.seats,updatedAtMs:t.updatedAtMs,updatedAt:stamp});tx.update(db.collection("jackMateHouse").doc("treasury"),{ecoinBalance:houseBalance-total,updatedAt:stamp});tx.create(db.collection("pokerHouseTransactions").doc("entry:"+id+":"+randomUUID()),{amount:-total,tableId:id,botCount:count,description:"Poker bot buy-ins and table fees reserved",createdAt:stamp});updated=t;spent=total;});
-   return json(res,200,{table:publicTable(id,updated!,{deck:[],holeCards:{}},uid),message:count+" Poker bot opponent(s) joined. "+spent.toLocaleString()+" Ecoin reserved from the Arcade bot fund."});
+   const count=Number(body.count||1);if(count!==1)return json(res,400,{error:"Only one Poker bot can be added to a table."});
+   let updated:Table|null=null;
+   await db.runTransaction(async(tx:any)=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table;if(t.ownerId!==uid)throw new Error("Only the table host can add the House Bot.");if(t.status!=="waiting")throw new Error("Bots can only be added before the hand starts.");if(t.seats.some(s=>s.uid.startsWith("__POKER_BOT__")))throw new Error("This table already has its one allowed House Bot.");if(t.seats.length>=t.maxPlayers)throw new Error("There is no free seat for the House Bot.");const botId="__POKER_BOT__"+randomUUID();t.seats=[...t.seats,{uid:botId,name:"AceBot "+randomInt(10,100),stack:t.buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}];t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});updated=t;});
+   return json(res,200,{table:publicTable(id,updated!,{deck:[],holeCards:{}},uid),message:"One House Bot joined the table. Its virtual bankroll is unlimited; no player wallet is charged."});
   }
   if(action==="start"){
    let result:Table|null=null;

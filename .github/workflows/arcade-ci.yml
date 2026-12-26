@@ -1,0 +1,26 @@
+name: Arcade build and game tests
+on:
+  push:
+    branches:
+      - feature/poker-reconnect-ttt-theme
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Typecheck and production build
+        run: npm run build
+      - name: Game engine tests
+        run: npm run test:games

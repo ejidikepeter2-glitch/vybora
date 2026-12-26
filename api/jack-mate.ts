@@ -55,54 +55,26 @@ export default async function handler(req:any,res:any){
   const {db,auth}=adminServices();
   const header=String(req.headers.authorization||""),token=header.startsWith("Bearer ")?header.slice(7):"";
   if(!token)return json(res,401,{error:"Sign in to play."});
-  const decoded=await auth.verifyIdToken(token),uid=decoded.uid,isOwner=String(decoded.email||"").toLowerCase()==="ejidikepeter2@gmail.com"&&decoded.email_verified===true;
+  const decoded=await auth.verifyIdToken(token),uid=decoded.uid;
   const name=clean(req.headers["x-player-name"],80)||clean(decoded.name,80)||"VYBORA player";
   if(req.method==="GET"){
    const control=await db.collection("jackMateControl").doc("active").get();
-   if(!control.exists){const house=isOwner?await db.collection("jackMateHouse").doc("treasury").get():null;return json(res,200,{active:null,houseBalance:isOwner?Number(house?.data()?.ecoinBalance||0):null});}
+   if(!control.exists)return json(res,200,{active:null});
    const roundId=String(control.data()?.roundId||"");
    const roundRef=db.collection("jackMateRounds").doc(roundId);
    let snap=await roundRef.get();
-   if(!snap.exists){const house=isOwner?await db.collection("jackMateHouse").doc("treasury").get():null;return json(res,200,{active:null,houseBalance:isOwner?Number(house?.data()?.ecoinBalance||0):null});}
+   if(!snap.exists)return json(res,200,{active:null});
    let round=snap.data()||{};
    if(round.status==="open"&&Date.now()>=Number(round.endsAtMs||0)){await settle(db,roundId);snap=await roundRef.get();round=snap.data()||{};}
    const [playersSnap,privateSnap]=await Promise.all([roundRef.collection("players").get(),db.collection("jackMatePrivate").doc(roundId).get()]);
    const players=playersSnap.docs.map((d:any)=>{const p=d.data();return{uid:p.uid,name:p.name,stake:p.stake,cardCount:p.cardCount,hasPicked:true,cards:round.status==="settled"?(privateSnap.data()?.cards?.[p.uid]||[]):p.uid===uid?(privateSnap.data()?.cards?.[uid]||[]):[]};});
-   const houseSnap=isOwner?await db.collection("jackMateHouse").doc("treasury").get():null;
-   return json(res,200,{active:{id:roundId,status:round.status,stake:round.stake,createdAtMs:round.createdAtMs,endsAtMs:round.endsAtMs,remainingMs:Math.max(0,Number(round.endsAtMs||0)-Date.now()),pot:Number(round.pot||0),players,result:round.result||null},houseBalance:isOwner?Number(houseSnap?.data()?.ecoinBalance||0):null});
+   return json(res,200,{active:{id:roundId,status:round.status,stake:round.stake,createdAtMs:round.createdAtMs,endsAtMs:round.endsAtMs,remainingMs:Math.max(0,Number(round.endsAtMs||0)-Date.now()),pot:Number(round.pot||0),players,result:round.result||null}});
   }
   if(req.method!=="POST")return json(res,405,{error:"Method not allowed."});
   const body=req.body&&typeof req.body==="object"?req.body:{},action=clean(body.action,24);
-  if(action==="fund_bot_reserve"){
-   if(!isOwner)return json(res,403,{error:"Only the verified VYBORA owner can fund the Poker AI reserve."});
-   const amount=Number(body.amount);if(!Number.isSafeInteger(amount)||amount<100||amount>1000000)return json(res,400,{error:"Enter 100–1,000,000 Ecoin to fund the Poker AI reserve."});
-   const walletRef=db.collection("wallets").doc(uid),houseRef=db.collection("jackMateHouse").doc("treasury"),ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,"poker-house:"+randomUUID()));
-   await db.runTransaction(async(tx:any)=>{const [walletSnap,houseSnap]=await Promise.all([tx.get(walletRef),tx.get(houseRef)]);const balance=Number(walletSnap.data()?.ecoinBalance||0),houseBalance=Number(houseSnap.data()?.ecoinBalance||0);if(!Number.isSafeInteger(balance)||balance<amount)throw new Error("Insufficient Ecoin to fund the Poker AI reserve.");if(!Number.isSafeInteger(houseBalance)||houseBalance<0)throw new Error("Poker AI reserve balance is invalid.");const now=FieldValue.serverTimestamp();tx.update(walletRef,{ecoinBalance:balance-amount,updatedAt:now});tx.set(houseRef,{ecoinBalance:houseBalance+amount,updatedAt:now},{merge:true});tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount:-amount,balanceAfter:balance-amount,feature:"poker-house",type:"reserve_fund",description:"Transferred Ecoin into the Poker AI reserve",createdAt:now});tx.create(db.collection("jackMateHouseTransactions").doc("poker-fund:"+randomUUID()),{amount,fromUserId:uid,description:"Owner-funded Poker AI reserve",createdAt:now});});
-   const house=await houseRef.get();return json(res,200,{ok:true,houseBalance:Number(house.data()?.ecoinBalance||0),message:amount.toLocaleString()+" Ecoin moved from your wallet into the Poker AI reserve."});
-  }
-  if(action==="add_bots"){
-   const roundId=clean(body.roundId,80);
-   if(!roundId)return json(res,400,{error:"Round ID is required."});
-   const roundRef=db.collection("jackMateRounds").doc(roundId),privateRef=db.collection("jackMatePrivate").doc(roundId),controlRef=db.collection("jackMateControl").doc("active");
-   let addedStake=0;
-   await db.runTransaction(async(tx:any)=>{
-    const [roundSnap,privateSnap,controlSnap,entriesSnap]=await Promise.all([tx.get(roundRef),tx.get(privateRef),tx.get(controlRef),tx.get(roundRef.collection("players"))]);
-    if(!roundSnap.exists||roundSnap.data()?.status!=="open"||controlSnap.data()?.roundId!==roundId||Date.now()>=Number(roundSnap.data()?.endsAtMs||0))throw new Error("This round is no longer open.");
-    if(entriesSnap.docs.some((d:any)=>d.data()?.isBot))throw new Error("The VYBORA bot has already joined this round. Only one bot is allowed.");
-    if(entriesSnap.size>=200)throw new Error("This round cannot exceed 200 participants.");
-    const round=roundSnap.data()||{},priv=privateSnap.data()||{},remaining=Array.isArray(priv.deck)?[...priv.deck]:[];
-    const cardCount=randomInt(1,3),stake=Number(round.stake||0),amount=stake*cardCount,botId="__JACK_BOT__",name="VYBORA House Bot";
-    if(remaining.length<cardCount)throw new Error("Not enough cards remain for the bot.");
-    const cards:Record<string,Card[]>={...(priv.cards||{})};cards[botId]=remaining.splice(0,cardCount);
-    tx.create(roundRef.collection("players").doc(botId),{uid:botId,name,stake:amount,cardCount,isBot:true,joinedAt:Date.now()});
-    tx.update(roundRef,{pot:Number(round.pot||0)+amount,playerCount:Number(round.playerCount||0)+1});
-    tx.update(privateRef,{deck:remaining,cards});
-    addedStake=amount;
-   });
-   return json(res,200,{ok:true,added:1,addedStake,message:"The VYBORA House Bot joined with "+addedStake.toLocaleString()+" virtual Ecoin. Its bankroll is automatic; no owner funding is needed."});
-  }
+  if(action==="add_bots")return json(res,409,{error:"The House Bot must be selected before the round starts. It cannot be added mid-round."});
   if(action==="create"){
-   const stake=Number(body.stake),cardCount=Number(body.cardCount);
+   const stake=Number(body.stake),cardCount=Number(body.cardCount),addBot=body.addBot===true;
    if(!Number.isSafeInteger(stake)||stake<50||stake>50000||![1,2].includes(cardCount))return json(res,400,{error:"Choose 50–50,000 Ecoin per card and one or two cards."});
    const roundId=randomUUID(),now=Date.now(),amount=stake*cardCount,roundRef=db.collection("jackMateRounds").doc(roundId),controlRef=db.collection("jackMateControl").doc("active"),walletRef=db.collection("wallets").doc(uid),key="jack-mate:"+roundId+":entry",entryRef=roundRef.collection("players").doc(uid),privateRef=db.collection("jackMatePrivate").doc(roundId),ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
    await db.runTransaction(async(tx:any)=>{
@@ -113,13 +85,14 @@ export default async function handler(req:any,res:any){
     const next=balance-amount,stamp=FieldValue.serverTimestamp();
     if(wallet.exists)tx.update(walletRef,{ecoinBalance:next,updatedAt:stamp});else tx.create(walletRef,{userId:uid,ecoinBalance:next,egoldBalance:0,createdAt:stamp,updatedAt:stamp});
     tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount:-amount,balanceAfter:next,feature:"jack-mate",type:"reserve",description:"Jack n Mate round entry",referenceId:roundId,idempotencyKey:key,createdAt:stamp});
-    const cardsDeck=shuffle(multiDeck()),myCards=cardsDeck.splice(0,cardCount);
-    tx.create(roundRef,{status:"open",stake,createdAtMs:now,endsAtMs:now+120000,pot:amount,playerCount:1,createdAt:stamp});
+    const cardsDeck=shuffle(multiDeck()),myCards=cardsDeck.splice(0,cardCount),botCards=addBot?cardsDeck.splice(0,cardCount):[],botId="__JACK_BOT__",botStake=addBot?amount:0;
+    tx.create(roundRef,{status:"open",stake,createdAtMs:now,endsAtMs:now+120000,pot:amount+botStake,playerCount:addBot?2:1,createdAt:stamp,botEnabled:addBot});
     tx.create(entryRef,{uid,name,stake:amount,cardCount,joinedAt:now});
-    tx.create(privateRef,{deck:cardsDeck,cards:{[uid]:myCards}});
+    if(addBot)tx.create(roundRef.collection("players").doc(botId),{uid:botId,name:"VYBORA House Bot",stake:botStake,cardCount,isBot:true,unlimitedBankroll:true,joinedAt:now});
+    tx.create(privateRef,{deck:cardsDeck,cards:{[uid]:myCards,...(addBot?{[botId]:botCards}:{})}});
     tx.set(controlRef,{roundId,status:"open",createdAt:stamp});
    });
-   return json(res,201,{ok:true,roundId,message:"Round started. The shared two-minute timer is running."});
+   return json(res,201,{ok:true,roundId,message:addBot?"Round started with the VYBORA House Bot already seated. Its virtual bankroll is unlimited.":"Round started. The shared two-minute timer is running."});
   }
   if(action==="join"){
    const roundId=clean(body.roundId,80),cardCount=Number(body.cardCount);if(!roundId||![1,2].includes(cardCount))return json(res,400,{error:"Choose one or two cards to join."});
