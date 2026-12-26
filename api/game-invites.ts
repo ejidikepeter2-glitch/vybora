@@ -21,8 +21,8 @@ export default async function handler(req:any,res:any){try{
   const matchRef=game==="jack-mate"?db.collection("jackMateRounds").doc(matchId):game==="cricket"?db.collection("cricketMatches").doc(matchId):game==="poker"?db.collection("pokerTables").doc(matchId):db.collection("ticTacToeMatches").doc(matchId),snap=await matchRef.get();
   if(!snap.exists)return json(res,404,{error:"The game room no longer exists."});
   const m=snap.data()||{};
-  if(game==="jack-mate"){const control=await db.collection("jackMateControl").doc("active").get();if(m.status!=="open"||control.data()?.roundId!==matchId||!(await matchRef.collection("players").doc(uid).get()).exists)return json(res,409,{error:"You can invite a friend only to your active Jack n Mate round."});if((m.playerIds||[]).includes(recipientId))return json(res,409,{error:"That player has already joined this round."});}
-  else if(game==="cricket"){if(m.status!=="waiting"||m.players?.X!==uid||m.players?.O)return json(res,409,{error:"This Cricket match is no longer waiting for an opponent."});}
+  if(game==="jack-mate"){const control=await db.collection("jackMateControl").doc("active").get();if(m.status!=="open"||control.data()?.roundId!==matchId||!(await matchRef.collection("players").doc(uid).get()).exists)return json(res,409,{error:"You can invite a friend only to your active Jack n Mate round."});if((await matchRef.collection("players").doc(recipientId).get()).exists)return json(res,409,{error:"That player has already joined this round."});}
+  else if(game==="cricket"){if(m.status!=="waiting"||m.players?.X!==uid||m.players?.O)return json(res,409,{error:"This Cricket match is no longer waiting for an opponent."});if((m.playerIds||[]).includes(recipientId))return json(res,409,{error:"That player has already joined this Cricket match."});}
   else if(m.status!=="waiting"||m.players?.X!==uid||m.players?.O)return json(res,409,{error:"This Tic Tac Toe room is no longer waiting for an opponent."});
   const inviteId=randomUUID(),stamp=FieldValue.serverTimestamp(),title=({ "jack-mate":"Jack n Mate","tic-tac-toe":"Tic Tac Toe",cricket:"Cricket",poker:"Poker" } as Record<string,string>)[game]+" invitation",body=name+" invited you to join a "+({ "jack-mate":"Jack n Mate round","tic-tac-toe":"Tic Tac Toe match",cricket:"Cricket match",poker:"Poker table" } as Record<string,string>)[game]+((Number(m.stake||m.buyIn||0)+Number(m.fee||0))?" with "+(Number(m.stake||m.buyIn||0)+Number(m.fee||0)).toLocaleString()+" Ecoin entry.":".");
   const messageRef=db.collection("messages").doc(),notificationRef=db.collection("notifications").doc();
@@ -57,7 +57,7 @@ export default async function handler(req:any,res:any){try{
     tx.update(privateRef,{deck:remaining,cards});
     joinedMatch={id:inv.matchId,game:"jack-mate"};
    }else if(inv.game==="cricket"){
-    const stake=Number(m.stake||0),privateRef=db.collection("cricketPrivate").doc(inv.matchId),privateSnap=await tx.get(privateRef);
+    const stake=Number(m.stake||0);
     if(m.status!=="waiting"||m.players?.X!==inv.inviterId||m.players?.O)throw new Error("The Cricket match is no longer waiting.");
     await reserve(tx,db,uid,stake,"cricket",inv.matchId);
     tx.update(matchRef,{status:"playing",pot:Number(m.pot||0)+stake,"players.O":uid,"playerNames.O":name,playerIds:[...(m.playerIds||[m.players.X]),uid],updatedAtMs:Date.now(),updatedAt:stamp});
