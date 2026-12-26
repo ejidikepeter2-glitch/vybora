@@ -17,10 +17,10 @@ async function readApiJson(response:Response){
 type Card={rank:number;suit:string;label:string};
 type Player={uid:string;name:string;stake:number;cardCount:number;hasPicked:boolean;cards:Card[];isBot?:boolean};
 type Round={id:string;status:"open"|"settled";stake:number;createdAtMs:number;endsAtMs:number;remainingMs:number;pot:number;players:Player[];result?:{winnerIds:string[];winnerNames:string[];winnerDetails?:{uid:string;name:string;cardCount:number;stake:number;payout:number;cards:Card[]}[];totalCardCount?:number;totalWinningCards?:number;winnerCount?:number;prizePool:number;payouts:Record<string,number>;refundedIds:string[];playerCount:number;eligibleCount:number;winningRank:number|null}|null};
-type ApiState={active:Round|null;error?:string};
+type ApiState={active:Round|null;error?:string;houseBalance?:number|null};
 export default function ArcadeHub({user,onMemoryMatch,onTicTacToe}:{user:User;onMemoryMatch?:()=>void;onTicTacToe?:()=>void}){
- const [game,setGame]=useState<Game>("home"),[jackStake,setJackStake]=useState("50"),[cardCount,setCardCount]=useState<1|2>(1),[round,setRound]=useState<Round|null>(null),[balance,setBalance]=useState<number|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[now,setNow]=useState(Date.now());
- const username=user.displayName||user.email?.split("@")[0]||"VYBORA player";
+ const [game,setGame]=useState<Game>("home"),[jackStake,setJackStake]=useState("50"),[cardCount,setCardCount]=useState<1|2>(1),[round,setRound]=useState<Round|null>(null),[balance,setBalance]=useState<number|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[now,setNow]=useState(Date.now()),[houseBalance,setHouseBalance]=useState<number|null>(null),[fundAmount,setFundAmount]=useState("1000");
+ const username=user.displayName||user.email?.split("@")[0]||"VYBORA player",isOwner=user.email?.toLowerCase()==="ejidikepeter2@gmail.com"&&user.emailVerified;
  const callApi=useCallback(async(method:"GET"|"POST",body?:Record<string,unknown>)=>{
   const token=await getIdToken(user);
   const response=await fetch("/api/jack-mate",{method,headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json","X-Player-Name":username},...(body?{body:JSON.stringify(body)}:{})});
@@ -28,7 +28,7 @@ export default function ArcadeHub({user,onMemoryMatch,onTicTacToe}:{user:User;on
   return data as ApiState&{ok?:boolean;message?:string};
  },[user,username]);
  const refresh=useCallback(async(loadWallet=true)=>{
-  try{const state=await callApi("GET");setRound(state.active||null);if(loadWallet){const token=await getIdToken(user);const wallet=await fetch("/api/wallet",{headers:{Authorization:"Bearer "+token}});if(wallet.ok){const w=await wallet.json();setBalance(Number(w.ecoinBalance||0));}}setError("");}
+  try{const state=await callApi("GET");setRound(state.active||null);if(typeof state.houseBalance==="number")setHouseBalance(state.houseBalance);if(loadWallet){const token=await getIdToken(user);const wallet=await fetch("/api/wallet",{headers:{Authorization:"Bearer "+token}});if(wallet.ok){const w=await wallet.json();setBalance(Number(w.ecoinBalance||0));}}setError("");}
   catch(e){setError(e instanceof Error?e.message:"Unable to connect to the game.");}
  },[callApi,user]);
  useEffect(()=>{void refresh();const poll=window.setInterval(()=>{void refresh(false);setNow(Date.now());},2000);return()=>window.clearInterval(poll);},[refresh]);
@@ -71,6 +71,7 @@ export default function ArcadeHub({user,onMemoryMatch,onTicTacToe}:{user:User;on
      <button className="vy-arcade-primary" disabled={!jackValid||busy||isOpen} onClick={()=>void act({action:"create",stake:Number(jackStake),cardCount})}>{busy?"Please wait…":"Start round"} <ArrowRight size={17}/></button>
      {!jackValid&&<small className="vy-arcade-error">Enter a whole number from 50 to 50,000 Ecoin.</small>}
     </div>}
+    {isOwner&&<div className="vy-arcade-panel vy-arcade-house-panel"><div className="vy-arcade-panel-head"><div><span>OWNER CONTROL · POKER ONLY</span><h3>Poker AI reserve</h3></div><ShieldCheck/></div><p>This reserve is used only by Poker AI opponents. The Jack n Mate bot has its own automatic virtual bankroll and never uses your wallet.</p><b>Reserve balance: {houseBalance===null?"Loading…":houseBalance.toLocaleString()+" Ecoin"}</b><label className="vy-arcade-field">Amount to transfer<input type="number" min="100" max="1000000" step="1" value={fundAmount} onChange={e=>setFundAmount(e.target.value)}/></label><button className="vy-arcade-primary" disabled={busy||!Number.isSafeInteger(Number(fundAmount))||Number(fundAmount)<100||Number(fundAmount)>1000000||balance===null||balance<Number(fundAmount)} onClick={()=>void act({action:"fund_bot_reserve",amount:Number(fundAmount)})}>Fund Poker AI reserve</button></div>}
     <div className="vy-arcade-panel"><div className="vy-arcade-panel-head"><div><span>ROUND RULES</span><h3>How Jack n Mate works</h3></div><Spade/></div><ol className="vy-arcade-steps"><li>One player starts a round and sets the Ecoin stake.</li><li>Everyone joins at the exact same stake before the two-minute timer ends.</li><li>Each player chooses one or two cards. The server deals unique cards and hides opponents' cards until settlement.</li><li>The highest rank wins. Equal highest ranks share the entire eligible prize pool. No platform fee is deducted.</li><li>If fewer than two players enter with cards, all entry stakes are refunded.</li></ol><p className="vy-arcade-note">Card ranks: A, K, Q, J, 10 down to 2. Suits do not break ties. One or two cards per player; each card costs the round stake.</p></div>
    </>:<PokerTable user={user} onBack={back}/>}
   </>}
