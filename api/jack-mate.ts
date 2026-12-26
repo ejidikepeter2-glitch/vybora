@@ -70,11 +70,11 @@ export default async function handler(req:any,res:any){
   const name=clean(req.headers["x-player-name"],80)||clean(decoded.name,80)||"VYBORA player";
   if(req.method==="GET"){
    const control=await db.collection("jackMateControl").doc("active").get();
-   if(!control.exists)return json(res,200,{active:null});
+   if(!control.exists){const house=isOwner?await db.collection("jackMateHouse").doc("treasury").get():null;return json(res,200,{active:null,houseBalance:isOwner?Number(house?.data()?.ecoinBalance||0):null});}
    const roundId=String(control.data()?.roundId||"");
    const roundRef=db.collection("jackMateRounds").doc(roundId);
    let snap=await roundRef.get();
-   if(!snap.exists)return json(res,200,{active:null});
+   if(!snap.exists){const house=isOwner?await db.collection("jackMateHouse").doc("treasury").get():null;return json(res,200,{active:null,houseBalance:isOwner?Number(house?.data()?.ecoinBalance||0):null});}
    let round=snap.data()||{};
    if(round.status==="open"&&Date.now()>=Number(round.endsAtMs||0)){await settle(db,roundId);snap=await roundRef.get();round=snap.data()||{};}
    const [playersSnap,privateSnap]=await Promise.all([roundRef.collection("players").get(),db.collection("jackMatePrivate").doc(roundId).get()]);
