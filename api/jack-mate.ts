@@ -29,13 +29,9 @@ async function settle(db:any,roundId:string){
   const payout:Record<string,number>={};
   if(winners.length){const base=Math.floor(prize/winners.length),remainder=prize%winners.length;winners.forEach((w:any,i:number)=>payout[w.uid]=base+(i<remainder?1:0));}
   const changes=[...refunds.map((p:any)=>({uid:p.uid,amount:Number(p.stake||0),kind:"refund",isBot:!!p.isBot})),...Object.entries(payout).map(([uid,amount])=>({uid,amount:Number(amount),kind:"payout",isBot:String(uid).startsWith("__JACK_BOT__")}))].filter(x=>x.amount>0);
-  const humanChanges=changes.filter(x=>!x.isBot),botChanges=changes.filter(x=>x.isBot);
+  const humanChanges=changes.filter(x=>!x.isBot);
   const refs=humanChanges.map(x=>({uid:x.uid,wallet:db.collection("wallets").doc(x.uid),ledger:db.collection("walletTransactions").doc(ledgerId(x.uid,"jack-mate:"+roundId+":"+x.kind))}));
-  const [snaps,houseSnap,houseLedgerSnap]=await Promise.all([
-   Promise.all(refs.flatMap(x=>[tx.get(x.wallet),tx.get(x.ledger)])),
-   tx.get(db.collection("jackMateHouse").doc("treasury")),
-   tx.get(db.collection("jackMateHouseTransactions").doc("settlement:"+roundId))
-  ]);
+  const snaps=await Promise.all(refs.flatMap(x=>[tx.get(x.wallet),tx.get(x.ledger)]));
   const now=FieldValue.serverTimestamp();
   for(let i=0;i<humanChanges.length;i++){
    const change=humanChanges[i],walletSnap=snaps[i*2],ledgerSnap=snaps[i*2+1];if(ledgerSnap.exists)continue;
@@ -44,13 +40,6 @@ async function settle(db:any,roundId:string){
    if(walletSnap.exists)tx.update(refs[i].wallet,{ecoinBalance:next,updatedAt:now});
    else tx.create(refs[i].wallet,{userId:change.uid,ecoinBalance:next,egoldBalance:0,createdAt:now,updatedAt:now});
    tx.create(refs[i].ledger,{userId:change.uid,currency:"ecoin",amount:change.amount,balanceAfter:next,feature:"jack-mate",type:change.kind,description:change.kind==="refund"?"Jack n Mate entry refund":"Jack n Mate prize payout",referenceId:roundId,idempotencyKey:"jack-mate:"+roundId+":"+change.kind,createdAt:now});
-  }
-  const houseDelta=botChanges.reduce((sum:number,c:any)=>sum+c.amount,0);
-  if(houseDelta&&!houseLedgerSnap.exists){
-   const house=houseSnap.data()||{},balance=Number(house.ecoinBalance||0),next=balance+houseDelta;
-   if(!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(next)||next<0)throw new Error("Jack n Mate bot reserve is invalid during settlement.");
-   tx.set(db.collection("jackMateHouse").doc("treasury"),{ecoinBalance:next,updatedAt:now},{merge:true});
-   tx.create(db.collection("jackMateHouseTransactions").doc("settlement:"+roundId),{amount:houseDelta,roundId,description:"Jack n Mate bot round settlement",createdAt:now});
   }
   const winnerDetails=winners.map((w:any)=>({uid:w.uid,name:w.name,cardCount:Number(w.cardCount||cards[w.uid].length),stake:Number(w.stake||0),payout:Number(payout[w.uid]||0),cards:cards[w.uid]}));
   const totalCardCount=eligible.reduce((sum:number,p:any)=>sum+(Array.isArray(cards[p.uid])?cards[p.uid].length:0),0);
@@ -62,41 +51,47 @@ async function settle(db:any,roundId:string){
  });
 }
 export default async function handler(req:any,res:any){
- const {db,auth}=adminServices();
  try{
+  const {db,auth}=adminServices();
   const header=String(req.headers.authorization||""),token=header.startsWith("Bearer ")?header.slice(7):"";
   if(!token)return json(res,401,{error:"Sign in to play."});
-  const decoded=await auth.verifyIdToken(token),uid=decoded.uid,isOwner=String(decoded.email||"").toLowerCase()==="ejidikepeter2@gmail.com"&&decoded.email_verified===true;
+  const decoded=await auth.verifyIdToken(token),uid=decoded.uid;
   const name=clean(req.headers["x-player-name"],80)||clean(decoded.name,80)||"VYBORA player";
   if(req.method==="GET"){
    const control=await db.collection("jackMateControl").doc("active").get();
-   if(!control.exists){const house=isOwner?await db.collection("jackMateHouse").doc("treasury").get():null;return json(res,200,{active:null,houseBalance:isOwner?Number(house?.data()?.ecoinBalance||0):null});}
+   if(!control.exists)return json(res,200,{active:null});
    const roundId=String(control.data()?.roundId||"");
    const roundRef=db.collection("jackMateRounds").doc(roundId);
    let snap=await roundRef.get();
-   if(!snap.exists){const house=isOwner?await db.collection("jackMateHouse").doc("treasury").get():null;return json(res,200,{active:null,houseBalance:isOwner?Number(house?.data()?.ecoinBalance||0):null});}
+   if(!snap.exists)return json(res,200,{active:null});
    let round=snap.data()||{};
    if(round.status==="open"&&Date.now()>=Number(round.endsAtMs||0)){await settle(db,roundId);snap=await roundRef.get();round=snap.data()||{};}
    const [playersSnap,privateSnap]=await Promise.all([roundRef.collection("players").get(),db.collection("jackMatePrivate").doc(roundId).get()]);
    const players=playersSnap.docs.map((d:any)=>{const p=d.data();return{uid:p.uid,name:p.name,stake:p.stake,cardCount:p.cardCount,hasPicked:true,cards:round.status==="settled"?(privateSnap.data()?.cards?.[p.uid]||[]):p.uid===uid?(privateSnap.data()?.cards?.[uid]||[]):[]};});
-   const houseSnap=isOwner?await db.collection("jackMateHouse").doc("treasury").get():null;
-   return json(res,200,{active:{id:roundId,status:round.status,stake:round.stake,createdAtMs:round.createdAtMs,endsAtMs:round.endsAtMs,remainingMs:Math.max(0,Number(round.endsAtMs||0)-Date.now()),pot:Number(round.pot||0),players,result:round.result||null},houseBalance:isOwner?Number(houseSnap?.data()?.ecoinBalance||0):null});
+   return json(res,200,{active:{id:roundId,status:round.status,stake:round.stake,createdAtMs:round.createdAtMs,endsAtMs:round.endsAtMs,remainingMs:Math.max(0,Number(round.endsAtMs||0)-Date.now()),pot:Number(round.pot||0),players,result:round.result||null}});
   }
   if(req.method!=="POST")return json(res,405,{error:"Method not allowed."});
   const body=req.body&&typeof req.body==="object"?req.body:{},action=clean(body.action,24);
-  if(action==="fund_bot_reserve"){
-   if(!isOwner)return json(res,403,{error:"Only the verified VYBORA owner can fund the bot reserve."});
-   const amount=Number(body.amount);if(!Number.isSafeInteger(amount)||amount<100||amount>1000000)return json(res,400,{error:"Enter 100–1,000,000 Ecoin to fund the bot reserve."});
-   const walletRef=db.collection("wallets").doc(uid),houseRef=db.collection("jackMateHouse").doc("treasury"),ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,"jack-mate-house:"+randomUUID()));
-   await db.runTransaction(async(tx:any)=>{const [walletSnap,houseSnap]=await Promise.all([tx.get(walletRef),tx.get(houseRef)]);const balance=Number(walletSnap.data()?.ecoinBalance||0),houseBalance=Number(houseSnap.data()?.ecoinBalance||0);if(!Number.isSafeInteger(balance)||balance<amount)throw new Error("Insufficient Ecoin to fund the bot reserve.");if(!Number.isSafeInteger(houseBalance)||houseBalance<0)throw new Error("Bot reserve balance is invalid.");const now=FieldValue.serverTimestamp();tx.update(walletRef,{ecoinBalance:balance-amount,updatedAt:now});tx.set(houseRef,{ecoinBalance:houseBalance+amount,updatedAt:now},{merge:true});tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount:-amount,balanceAfter:balance-amount,feature:"jack-mate-house",type:"reserve_fund",description:"Transferred Ecoin into the Jack n Mate bot reserve",createdAt:now});tx.create(db.collection("jackMateHouseTransactions").doc("fund:"+randomUUID()),{amount,fromUserId:uid,description:"Owner-funded Jack n Mate bot reserve",createdAt:now});});
-   const house=await houseRef.get();return json(res,200,{ok:true,houseBalance:Number(house.data()?.ecoinBalance||0),message:amount.toLocaleString()+" Ecoin moved from your wallet into the bot reserve."});
-  }
   if(action==="add_bots"){
-   const roundId=clean(body.roundId,80),count=Number(body.count||1);if(!roundId||!Number.isInteger(count)||count<1||count>5)return json(res,400,{error:"Choose one to five bot opponents."});
-   const roundRef=db.collection("jackMateRounds").doc(roundId),privateRef=db.collection("jackMatePrivate").doc(roundId),controlRef=db.collection("jackMateControl").doc("active"),houseRef=db.collection("jackMateHouse").doc("treasury");
-   let added=0,addedStake=0;
-   await db.runTransaction(async(tx:any)=>{const [roundSnap,privateSnap,controlSnap,houseSnap,entriesSnap]=await Promise.all([tx.get(roundRef),tx.get(privateRef),tx.get(controlRef),tx.get(houseRef),tx.get(roundRef.collection("players"))]);if(!roundSnap.exists||roundSnap.data()?.status!=="open"||controlSnap.data()?.roundId!==roundId||Date.now()>=Number(roundSnap.data()?.endsAtMs||0))throw new Error("This round is no longer open.");if(entriesSnap.size+count>200)throw new Error("This round cannot exceed 200 participants.");const round=roundSnap.data()||{},priv=privateSnap.data()||{},remaining=Array.isArray(priv.deck)?[...priv.deck]:[],houseBalance=Number(houseSnap.data()?.ecoinBalance||0);const cards:Record<string,Card[]>={...(priv.cards||{})},newEntries:any[]=[];let total=0;for(let i=0;i<count;i++){const cardCount=randomInt(1,3),stake=Number(round.stake||0),amount=stake*cardCount,botId="__JACK_BOT__"+randomUUID(),name=BOT_NAMES[randomInt(BOT_NAMES.length)]+" "+randomInt(10,100);if(remaining.length<cardCount)throw new Error("Not enough cards remain for the requested bots.");cards[botId]=remaining.splice(0,cardCount);newEntries.push({id:botId,uid:botId,name,stake:amount,cardCount,isBot:true,joinedAt:Date.now()});total+=amount;}if(!Number.isSafeInteger(houseBalance)||houseBalance<total)throw new Error("The bot reserve does not have enough Ecoin. Ask the verified owner to fund it.");const now=FieldValue.serverTimestamp();for(const entry of newEntries)tx.create(roundRef.collection("players").doc(entry.id),entry);tx.update(roundRef,{pot:Number(round.pot||0)+total,playerCount:Number(round.playerCount||0)+count});tx.update(privateRef,{deck:remaining,cards});tx.update(houseRef,{ecoinBalance:houseBalance-total,updatedAt:now});tx.create(db.collection("jackMateHouseTransactions").doc("bots:"+roundId+":"+randomUUID()),{amount:-total,roundId,botCount:count,description:"Bot entry stakes reserved for Jack n Mate round",createdAt:now});added=count;addedStake=total;});
-   return json(res,200,{ok:true,added,addedStake,message:added+" bot opponent(s) joined, staking "+addedStake.toLocaleString()+" Ecoin from the funded reserve."});
+   const roundId=clean(body.roundId,80);
+   if(!roundId)return json(res,400,{error:"Round ID is required."});
+   const roundRef=db.collection("jackMateRounds").doc(roundId),privateRef=db.collection("jackMatePrivate").doc(roundId),controlRef=db.collection("jackMateControl").doc("active");
+   let addedStake=0;
+   await db.runTransaction(async(tx:any)=>{
+    const [roundSnap,privateSnap,controlSnap,entriesSnap]=await Promise.all([tx.get(roundRef),tx.get(privateRef),tx.get(controlRef),tx.get(roundRef.collection("players"))]);
+    if(!roundSnap.exists||roundSnap.data()?.status!=="open"||controlSnap.data()?.roundId!==roundId||Date.now()>=Number(roundSnap.data()?.endsAtMs||0))throw new Error("This round is no longer open.");
+    if(entriesSnap.docs.some((d:any)=>d.data()?.isBot))throw new Error("The VYBORA bot has already joined this round. Only one bot is allowed.");
+    if(entriesSnap.size>=200)throw new Error("This round cannot exceed 200 participants.");
+    const round=roundSnap.data()||{},priv=privateSnap.data()||{},remaining=Array.isArray(priv.deck)?[...priv.deck]:[];
+    const cardCount=randomInt(1,3),stake=Number(round.stake||0),amount=stake*cardCount,botId="__JACK_BOT__",name="VYBORA House Bot";
+    if(remaining.length<cardCount)throw new Error("Not enough cards remain for the bot.");
+    const cards:Record<string,Card[]>={...(priv.cards||{})};cards[botId]=remaining.splice(0,cardCount);
+    tx.create(roundRef.collection("players").doc(botId),{uid:botId,name,stake:amount,cardCount,isBot:true,joinedAt:Date.now()});
+    tx.update(roundRef,{pot:Number(round.pot||0)+amount,playerCount:Number(round.playerCount||0)+1});
+    tx.update(privateRef,{deck:remaining,cards});
+    addedStake=amount;
+   });
+   return json(res,200,{ok:true,added:1,addedStake,message:"The VYBORA House Bot joined with "+addedStake.toLocaleString()+" virtual Ecoin. Its bankroll is automatic; no owner funding is needed."});
   }
   if(action==="create"){
    const stake=Number(body.stake),cardCount=Number(body.cardCount);

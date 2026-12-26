@@ -4,18 +4,26 @@ import {getIdToken} from "firebase/auth";
 import {ArrowLeft,Copy,RefreshCw,Users,UserRound,Brain,CheckCircle2,Clock3} from "lucide-react";
 
 type Mark="X"|"O";
+async function readApiJson(response:Response){
+ const raw=await response.text();
+ let data:any={};
+ try{data=raw?JSON.parse(raw):{};}catch{throw new Error(raw.trim().slice(0,240)||`Server returned HTTP ${response.status}.`);}
+ if(!response.ok)throw new Error(data.error||data.message||`Request failed (${response.status}).`);
+ return data;
+}
+
 type Match={id:string;visibility:"private"|"public"|"ai";status:"waiting"|"playing"|"finished"|"abandoned";board:(Mark|null)[];turn:Mark;players:{X:string;O:string|null};playerNames?:Record<string,string>;createdAtMs:number;updatedAtMs:number;stake:number;pot:number;payouts:Record<string,number>;winner:string|null;result?:{winningMark:Mark|"draw";draw:boolean}|null;difficulty?:string|null;inviteCode?:string|null;myMark:Mark|null;isMyTurn:boolean;isAi:boolean};
 export default function TicTacToe({user,onBack}:{user:User;onBack:()=>void}){
  const [match,setMatch]=useState<Match|null>(null),[invite,setInvite]=useState(""),[difficulty,setDifficulty]=useState<"easy"|"medium"|"hard">("medium"),[stake,setStake]=useState("50"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const call=useCallback(async(action:string,extra:Record<string,unknown>={})=>{
   const token=await getIdToken(user);
   const response=await fetch("/api/tic-tac-toe",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json","X-Player-Name":user.displayName||user.email?.split("@")[0]||"VYBORA player"},body:JSON.stringify({action,...extra})});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||"The match service is unavailable.");return data as {match?:Match;message?:string};
+  const data=await readApiJson(response);return data as {match?:Match;message?:string};
  },[user]);
  const load=useCallback(async(id?:string)=>{
   const token=await getIdToken(user),url=id?"/api/tic-tac-toe?matchId="+encodeURIComponent(id):"/api/tic-tac-toe";
-  const response=await fetch(url,{headers:{Authorization:"Bearer "+token}}),data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Unable to load the match.");setMatch(data.match||null);
+  const response=await fetch(url,{headers:{Authorization:"Bearer "+token}}),data=await readApiJson(response);
+  setMatch(data.match||null);
  },[user]);
  useEffect(()=>{void load().catch(e=>setError(e.message));},[load]);
  useEffect(()=>{if(!match||!["waiting","playing"].includes(match.status))return;const timer=window.setInterval(()=>{void load(match.id).catch(e=>setError(e.message));},1800);return()=>window.clearInterval(timer);},[match?.id,match?.status,load]);
