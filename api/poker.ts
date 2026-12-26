@@ -147,9 +147,9 @@ export default async function handler(req:any,res:any){
    return json(res,200,{table:publicTable(id,result!,{deck:[],holeCards:{}},uid),message:"You joined the Poker table."});
   }
   if(action==="add_bots"){
-   const count=Number(body.count||1);if(!Number.isInteger(count)||count<1||count>8)return json(res,400,{error:"Choose one to eight Poker bots."});
+   const count=Number(body.count||1);if(count!==1)return json(res,400,{error:"Only one Poker bot can be added to a table."});
    let updated:Table|null=null,spent=0;
-    const names=["AceBot","NovaBot","BlazeBot","RiverBot","PixelBot","OrbitBot","LuckyBot","RoyalBot"];for(let i=0;i<count;i++){const botId="__POKER_BOT__"+randomUUID();t.seats.push({uid:botId,name:names[randomInt(names.length)]+" "+randomInt(10,100),stack:t.buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false});}t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});updated=t;spent=0;
+    if(t.seats.some(s=>s.uid.startsWith("__POKER_BOT__")))throw new Error("This table already has its one allowed House Bot.");const names=["AceBot"];for(let i=0;i<count;i++){const botId="__POKER_BOT__"+randomUUID();t.seats.push({uid:botId,name:names[randomInt(names.length)]+" "+randomInt(10,100),stack:t.buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false});}t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});updated=t;spent=0;
    return json(res,200,{table:publicTable(id,updated!,{deck:[],holeCards:{}},uid),message:count+" Poker bot opponent(s) joined. Their virtual bankroll is unlimited; no player wallet or reserve is charged."});
   }
   if(action==="start"){

@@ -2091,3 +2091,69 @@ html[data-theme=dark] .vy-wallet-page-head h2,html[data-theme=dark] .vy-wallet-f
 @media(max-width:400px){.vy-poker-friend-invite{grid-template-columns:1fr}.vy-poker-friend-invite button{width:100%}}
 
 .vy-poker-bot-ratio{grid-column:1/-1;color:var(--vy-muted);font-size:10px;font-weight:750}
+
+/* VYBORA unified responsive system: consistent spacing, overflow and theme surfaces */
+:root{
+ --vy-radius-sm:10px;--vy-radius-md:15px;--vy-radius-lg:20px;
+ --vy-content-max:1480px;
+}
+html,body,#root{width:100%;max-width:100%;overflow-x:clip}
+body{background:var(--vy-bg);color:var(--vy-text)}
+.vy-app,.vy-app main,.vy-app section,.vy-app article,.vy-app aside{min-width:0}
+.vy-app{width:100%;max-width:100%;overflow-x:clip;background:var(--vy-bg);color:var(--vy-text)}
+.vy-layout{width:min(var(--vy-content-max),100%);margin-inline:auto}
+.vy-main,.vy-content,.vy-feed,.vy-page,.vy-panel,.vy-hub,.vy-arcade,.vy-poker,.vy-cricket,.vy-ttt{min-width:0;max-width:100%}
+.vy-page,.vy-panel,.vy-hub,.vy-arcade-panel,.vy-poker-create,.vy-poker-waiting,.vy-cricket-panel,.vy-ttt-match{color:var(--vy-text);background:var(--vy-card);border-color:var(--vy-line)}
+.vy-app input:not([type=checkbox]):not([type=radio]),.vy-app select,.vy-app textarea{
+ background:var(--vy-card);color:var(--vy-text);border-color:var(--vy-line);
+}
+.vy-app input::placeholder,.vy-app textarea::placeholder{color:var(--vy-muted);opacity:1}
+.vy-app button{max-width:100%;font-family:inherit}
+.vy-app img,.vy-app video,.vy-app canvas{max-width:100%;height:auto}
+.vy-app pre,.vy-app table{max-width:100%;overflow-x:auto}
+.vy-arcade-hero,.vy-arcade-panel,.vy-poker-create,.vy-poker-waiting,.vy-poker-table-row,.vy-cricket-panel,.vy-ttt-match{box-shadow:var(--vy-shadow)}
+.vy-arcade-game-card,.vy-explore-card,.vy-post,.vy-right-card,.vy-menu-page{min-width:0}
+.vy-arcade-game-copy p,.vy-arcade-panel p,.vy-poker-waiting span,.vy-cricket-panel p,.vy-ttt-head p{overflow-wrap:anywhere}
+.vy-poker-bot-add{grid-template-columns:minmax(0,1fr) auto;max-width:100%}
+.vy-poker-bot-ratio{grid-column:1/-1;display:block;line-height:1.5}
+@media(min-width:1281px){
+ .vy-layout{grid-template-columns:minmax(210px,250px) minmax(0,1fr) minmax(240px,290px);gap:clamp(18px,2vw,30px)}
+ .vy-main{max-width:none}
+}
+@media(max-width:1180px){
+ .vy-layout{grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:18px}
+ .vy-right{display:none}
+}
+@media(max-width:760px){
+ html,body,#root{min-width:320px;overflow-x:clip}
+ .vy-app{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ .vy-layout{display:block;width:100%;padding:14px 12px calc(96px + env(safe-area-inset-bottom))}
+ .vy-main,.vy-page,.vy-panel,.vy-hub,.vy-arcade,.vy-poker,.vy-cricket,.vy-ttt{width:100%;max-width:100%}
+ .vy-page-head,.vy-arcade-hero,.vy-arcade-detail-heading,.vy-cricket-head,.vy-ttt-head{min-width:0;flex-wrap:wrap}
+ .vy-arcade-stats-grid,.vy-arcade-game-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vy-arcade-game-card{min-width:0}
+ .vy-arcade-game-copy{padding:12px}
+ .vy-arcade-game-copy p{min-height:0}
+ .vy-arcade-panel{padding:14px}
+ .vy-poker-bot-add{grid-template-columns:minmax(0,1fr);width:100%}
+ .vy-poker-bot-add button{width:100%;min-height:42px}
+ .vy-poker-friend-invite,.vy-ttt-invite-friend{grid-template-columns:minmax(0,1fr)}
+ .vy-poker-friend-invite>div,.vy-ttt-invite-friend>div{grid-column:auto}
+ .vy-poker-friend-invite button,.vy-ttt-invite-friend button{width:100%;justify-content:center;min-height:42px}
+ .vy-cricket-lobby,.vy-ttt-lobby{grid-template-columns:minmax(0,1fr)}
+ .vy-ttt-board{width:min(100%,420px);margin-inline:auto}
+}
+@media(max-width:420px){
+ .vy-arcade-stats-grid,.vy-arcade-game-grid{grid-template-columns:minmax(0,1fr)}
+ .vy-arcade-game-card{display:grid;grid-template-columns:105px minmax(0,1fr);align-items:stretch}
+ .vy-arcade-game-card .vy-arcade-art{height:auto;min-height:145px}
+ .vy-arcade-game-copy h3{font-size:16px}
+ .vy-arcade-game-meta{flex-wrap:wrap}
+ .vy-arcade-hero h1{font-size:25px}
+ .vy-arcade-wallet{min-width:0}
+ .vy-poker-friend-invite,.vy-arcade-invite-row{grid-template-columns:minmax(0,1fr)}
+ .vy-ttt-stake-panel{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+ .vy-app *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
