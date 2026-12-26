@@ -1,4 +1,4 @@
-name: Verify VYBORA preview
+name: Verify VYBORA preview # Includes arcade bot and API hotfix checks
 
 on:
   push:
