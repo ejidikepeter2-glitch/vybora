@@ -35,8 +35,7 @@ export default function TicTacToe({user,onBack}:{user:User;onBack:()=>void}){
    {match.visibility==="private"&&match.status==="waiting"&&<div className="vy-ttt-invite"><span>Share invite code <b>{match.inviteCode||match.id}</b></span><button onClick={()=>void navigator.clipboard.writeText(match.inviteCode||match.id)}><Copy size={15}/> Copy room ID</button></div>}
    <div className="vy-ttt-players"><div className={match.turn==="X"&&match.status==="playing"?"active":""}><b className="x">X</b><span>{playerName(match.players.X)}</span><small>{match.myMark==="X"?"You play X":""}</small></div><span>VS</span><div className={match.turn==="O"&&match.status==="playing"?"active":""}><b className="o">O</b><span>{playerName(match.players.O)}</span><small>{match.myMark==="O"?"You play O":""}</small></div></div>
    {match.status==="waiting"?<div className="vy-ttt-wait"><Clock3/><b>Waiting for your opponent…</b><span>Keep this screen open. Your friend can join using the room ID.</span></div>:<><div className="vy-ttt-status">{match.isMyTurn?"Your turn":"Opponent's turn"}</div><div className="vy-ttt-board">{match.board.map((cell,index)=><button key={index} className={cell==="X"?"x":cell==="O"?"o":""} disabled={busy||!!cell||!match.isMyTurn||match.status!=="playing"} onClick={()=>void run("move",{matchId:match.id,index})}>{cell||""}</button>)}</div></>}
-   {match.status==="finished"&&<button className="vy-ttt-primary" disabled={busy||match.isAi} onClick={()=>void run("rematch",{matchId:match.id})}>Play rematch</button>}
-   {match.status!=="finished"&&<button className="vy-ttt-secondary" disabled={busy} onClick={()=>void run("leave",{matchId:match.id})}>Leave match</button>}
+   <button className="vy-ttt-secondary" disabled={busy} onClick={()=>void run("leave",{matchId:match.id})}>Leave match</button>
   </div>}
   {notice&&<p className="vy-ttt-notice">{notice}</p>}{error&&<p className="vy-ttt-error">{error}</p>}
  </section>;
