@@ -1,0 +1,27 @@
+name: VYBORA game room cleanup
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Expire unfinished game rooms and refund reserved Ecoin
+        env:
+          CRON_SECRET: ${{ secrets.VYBORA_CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "Missing repository Actions secret VYBORA_CRON_SECRET."
+            exit 1
+          fi
+          curl --fail --silent --show-error --retry 2 --retry-delay 5 \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://vybora-bay.vercel.app/api/cleanup-games"
