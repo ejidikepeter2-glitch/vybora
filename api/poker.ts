@@ -134,7 +134,7 @@ export default async function handler(req:any,res:any){
    const count=Number(body.count||1);if(!Number.isInteger(count)||count<1||count>8)return json(res,400,{error:"Choose one to eight Poker bots."});
    let updated:Table|null=null,spent=0;
     const names=["AceBot","NovaBot","BlazeBot","RiverBot","PixelBot","OrbitBot","LuckyBot","RoyalBot"];for(let i=0;i<count;i++){const botId="__POKER_BOT__"+randomUUID();t.seats.push({uid:botId,name:names[randomInt(names.length)]+" "+randomInt(10,100),stack:t.buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false});}t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});updated=t;spent=0;
-   return json(res,200,{table:publicTable(id,updated!,{deck:[],holeCards:{}},uid),message:count+" Poker bot opponent(s) joined. "+spent.toLocaleString()+" Ecoin reserved from the Arcade bot fund."});
+   return json(res,200,{table:publicTable(id,updated!,{deck:[],holeCards:{}},uid),message:count+" Poker bot opponent(s) joined. Their virtual bankroll is unlimited; no player wallet or reserve is charged."});
   }
   if(action==="start"){
    let result:Table|null=null;
