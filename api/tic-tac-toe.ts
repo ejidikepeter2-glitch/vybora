@@ -1,12 +1,46 @@
-import {randomUUID} from "node:crypto";
+import {createHash,randomUUID} from "node:crypto";
 import {adminServices,FieldValue} from "../server/otp.js";
 import {applyTicMove,chooseTicAiMove,ticOutcome,type TicBoard,type TicMark,type TicDifficulty} from "../server/game-engines.ts";
 
 const clean=(value:unknown,max=120)=>typeof value==="string"?value.trim().slice(0,max):"";
+const ledgerId=(uid:string,key:string)=>createHash("sha256").update(uid+":"+key).digest("hex");
+async function reserveStake(tx:any,db:any,uid:string,stake:number,matchId:string){
+ if(stake===0)return;
+ const walletRef=db.collection("wallets").doc(uid),key="tic-tac-toe:"+matchId+":entry",ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
+ const [walletSnap,ledgerSnap]=await Promise.all([tx.get(walletRef),tx.get(ledgerRef)]);
+ if(ledgerSnap.exists)throw new Error("This Tic Tac Toe entry has already been processed.");
+ const wallet=walletSnap.data()||{},balance=Number(wallet.ecoinBalance||0);
+ if(!Number.isSafeInteger(balance)||balance<stake)throw new Error("Insufficient Ecoin for this Tic Tac Toe stake.");
+ const next=balance-stake,stamp=FieldValue.serverTimestamp();
+ if(walletSnap.exists)tx.update(walletRef,{ecoinBalance:next,updatedAt:stamp});
+ else tx.create(walletRef,{userId:uid,ecoinBalance:next,egoldBalance:0,createdAt:stamp,updatedAt:stamp});
+ tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount:-stake,balanceAfter:next,feature:"tic-tac-toe",type:"reserve",description:"Tic Tac Toe match stake",referenceId:matchId,idempotencyKey:key,createdAt:stamp});
+}
+async function settleStake(tx:any,db:any,matchId:string,game:any,winningUid:string|null,draw:boolean){
+ const stake=Number(game.stake||0);if(!stake)return{pot:0,payouts:{}};
+ const players=[game.players.X,game.players.O].filter((id:string|null)=>!!id&&id!=="__VYBORA_AI__");
+ if(players.length!==2)throw new Error("A staked match requires two human players.");
+ const pot=stake*2,payouts:Record<string,number>={};
+ if(draw){for(const id of players)payouts[id]=stake;}
+ else if(winningUid)payouts[winningUid]=pot;
+ const changes=Object.entries(payouts).filter(([,amount])=>Number(amount)>0).map(([uid,amount])=>({uid,amount:Number(amount)}));
+ const refs=changes.map(c=>({wallet:db.collection("wallets").doc(c.uid),ledger:db.collection("walletTransactions").doc(ledgerId(c.uid,"tic-tac-toe:"+matchId+":settlement"))}));
+ const snaps=await Promise.all(refs.flatMap(r=>[tx.get(r.wallet),tx.get(r.ledger)]));
+ const stamp=FieldValue.serverTimestamp();
+ for(let i=0;i<changes.length;i++){
+  const c=changes[i],walletSnap=snaps[i*2],ledgerSnap=snaps[i*2+1];if(ledgerSnap.exists)continue;
+  const wallet=walletSnap.data()||{},balance=Number(wallet.ecoinBalance||0),next=balance+c.amount;
+  if(!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(next))throw new Error("Wallet balance is invalid during Tic Tac Toe settlement.");
+  if(walletSnap.exists)tx.update(refs[i].wallet,{ecoinBalance:next,updatedAt:stamp});
+  else tx.create(refs[i].wallet,{userId:c.uid,ecoinBalance:next,egoldBalance:0,createdAt:stamp,updatedAt:stamp});
+  tx.create(refs[i].ledger,{userId:c.uid,currency:"ecoin",amount:c.amount,balanceAfter:next,feature:"tic-tac-toe",type:draw?"refund":"payout",description:draw?"Tic Tac Toe draw refund":"Tic Tac Toe winner payout",referenceId:matchId,idempotencyKey:"tic-tac-toe:"+matchId+":settlement",createdAt:stamp});
+ }
+ return{pot,payouts};
+}
 const json=(res:any,status:number,data:unknown)=>res.status(status).json(data);
 const validBoard=(value:any):value is TicBoard=>Array.isArray(value)&&value.length===9&&value.every(v=>v===null||v==="X"||v==="O");
 function publicMatch(id:string,data:any,uid:string){
- return {id,visibility:data.visibility,status:data.status,board:data.board,turn:data.turn,players:data.players,playerNames:data.playerNames||{},createdAtMs:data.createdAtMs,updatedAtMs:data.updatedAtMs,winner:data.winner||null,result:data.result||null,difficulty:data.difficulty||null,inviteCode:data.inviteCode||null,myMark:data.players?.X===uid?"X":data.players?.O===uid?"O":null,isMyTurn:data.status==="playing"&&(data.turn==="X"?data.players?.X===uid:data.players?.O===uid),isAi:data.players?.O==="__VYBORA_AI__"};
+ return {id,visibility:data.visibility,status:data.status,board:data.board,turn:data.turn,players:data.players,playerNames:data.playerNames||{},stake:Number(data.stake||0),pot:Number(data.pot||0),payouts:data.payouts||{},createdAtMs:data.createdAtMs,updatedAtMs:data.updatedAtMs,winner:data.winner||null,result:data.result||null,difficulty:data.difficulty||null,inviteCode:data.inviteCode||null,myMark:data.players?.X===uid?"X":data.players?.O===uid?"O":null,isMyTurn:data.status==="playing"&&(data.turn==="X"?data.players?.X===uid:data.players?.O===uid),isAi:data.players?.O==="__VYBORA_AI__"};
 }
 export default async function handler(req:any,res:any){
  try{
@@ -27,19 +61,22 @@ export default async function handler(req:any,res:any){
   if(action==="create"||action==="ai_create"){
    const visibility=action==="ai_create"?"ai":body.visibility==="public"?"public":"private";
    const difficulty=(["easy","medium","hard"].includes(body.difficulty)?body.difficulty:"medium") as TicDifficulty;
-   const id=randomUUID(),ref=matches.doc(id),inviteCode=visibility==="private"?id.slice(0,8).toUpperCase():null;
-   const data={visibility,status:visibility==="ai"?"playing":"waiting",board:Array(9).fill(null),turn:"X",players:{X:uid,O:visibility==="ai"?"__VYBORA_AI__":null},playerIds:visibility==="ai"?[uid]:[uid],playerNames:{[uid]:name},difficulty:visibility==="ai"?difficulty:null,inviteCode,createdAtMs:now,updatedAtMs:now,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()};
-   await ref.create(data);
+   const stake=visibility==="ai"?0:Number(body.stake),id=randomUUID(),ref=matches.doc(id),inviteCode=visibility==="private"?id.slice(0,8).toUpperCase():null;
+   if(!Number.isSafeInteger(stake)||stake<0||stake>50000||(visibility!=="ai"&&stake<50))return json(res,400,{error:"Choose a stake from 50 to 50,000 Ecoin per player."});
+   const data={visibility,status:visibility==="ai"?"playing":"waiting",board:Array(9).fill(null),turn:"X",players:{X:uid,O:visibility==="ai"?"__VYBORA_AI__":null},playerIds:visibility==="ai"?[uid]:[uid],playerNames:{[uid]:name},difficulty:visibility==="ai"?difficulty:null,inviteCode,stake,pot:visibility==="ai"?0:stake,createdAtMs:now,updatedAtMs:now,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()};
+   await db.runTransaction(async(tx:any)=>{await reserveStake(tx,db,uid,stake,id);tx.create(ref,data);});
    return json(res,201,{match:publicMatch(id,data,uid),message:visibility==="ai"?"AI match created. You play first.":visibility==="private"?"Private match created. Share the invite code with your friend.":"Public match created. Waiting for another player."});
   }
   if(action==="matchmake"){
-   const queueRef=queue.doc(uid),newId=randomUUID(),newRef=matches.doc(newId);
+   const stake=Number(body.stake),queueRef=queue.doc(uid),newId=randomUUID(),newRef=matches.doc(newId);
+   if(!Number.isSafeInteger(stake)||stake<50||stake>50000)return json(res,400,{error:"Choose a stake from 50 to 50,000 Ecoin per player."});
    const result=await db.runTransaction(async(tx:any)=>{
     const [queueSnap,waiting]=await Promise.all([tx.get(queueRef),tx.get(matches.where("status","==","waiting").limit(50))]);
-    if(queueSnap.exists){const queuedId=String(queueSnap.data()?.matchId||"");const queued=queuedId?await tx.get(matches.doc(queuedId)):null;if(queued?.exists&&queued.data()?.status==="waiting"&&queued.data()?.players?.X===uid)return{id:queuedId,data:queued.data(),created:false};}
-    const opponent=waiting.docs.find((d:any)=>d.data()?.visibility==="public"&&d.data()?.players?.X!==uid);
-    if(opponent){const data=opponent.data();const updated={...data,status:"playing",players:{...data.players,O:uid},playerIds:[...(data.playerIds||[data.players.X]),uid],playerNames:{...(data.playerNames||{}),[uid]:name},updatedAtMs:now};tx.update(opponent.ref,{status:"playing","players.O":uid,playerIds:updated.playerIds,["playerNames."+uid]:name,updatedAtMs:now,updatedAt:FieldValue.serverTimestamp()});tx.delete(queueRef);return{id:opponent.id,data:updated,created:false};}
-    const data={visibility:"public",status:"waiting",board:Array(9).fill(null),turn:"X",players:{X:uid,O:null},playerIds:[uid],playerNames:{[uid]:name},difficulty:null,inviteCode:null,createdAtMs:now,updatedAtMs:now,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()};
+    if(queueSnap.exists){const queuedId=String(queueSnap.data()?.matchId||"");const queued=queuedId?await tx.get(matches.doc(queuedId)):null;if(queued?.exists&&queued.data()?.status==="waiting"&&queued.data()?.players?.X===uid&&Number(queued.data()?.stake||0)===stake)return{id:queuedId,data:queued.data(),created:false};}
+    const opponent=waiting.docs.find((d:any)=>d.data()?.visibility==="public"&&d.data()?.players?.X!==uid&&Number(d.data()?.stake||0)===stake);
+    if(opponent){const data=opponent.data();await reserveStake(tx,db,uid,stake,opponent.id);const updated={...data,status:"playing",players:{...data.players,O:uid},playerIds:[...(data.playerIds||[data.players.X]),uid],playerNames:{...(data.playerNames||{}),[uid]:name},pot:stake*2,updatedAtMs:now};tx.update(opponent.ref,{status:"playing","players.O":uid,playerIds:updated.playerIds,["playerNames."+uid]:name,updatedAtMs:now,updatedAt:FieldValue.serverTimestamp()});tx.delete(queueRef);return{id:opponent.id,data:updated,created:false};}
+    await reserveStake(tx,db,uid,stake,newId);
+    const data={visibility:"public",status:"waiting",board:Array(9).fill(null),turn:"X",players:{X:uid,O:null},playerIds:[uid],playerNames:{[uid]:name},difficulty:null,inviteCode:null,stake,pot:stake,createdAtMs:now,updatedAtMs:now,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()};
     tx.create(newRef,data);tx.set(queueRef,{matchId:newId,createdAt:FieldValue.serverTimestamp()});return{id:newId,data,created:true};
    });
    return json(res,200,{match:publicMatch(result.id,result.data,uid),message:result.created?"Searching for an opponent…":"Opponent found. Your match is ready."});
@@ -47,7 +84,7 @@ export default async function handler(req:any,res:any){
   if(action==="join"){
    const id=clean(body.matchId,80);if(!id)return json(res,400,{error:"Enter a match invite code."});
    let ref=matches.doc(id),snap=await ref.get();if(!snap.exists){const found=await matches.where("inviteCode","==",id.toUpperCase()).limit(1).get();if(found.empty)return json(res,404,{error:"Match not found. Check the invite code."});ref=found.docs[0].ref;}
-   await db.runTransaction(async(tx:any)=>{const current=await tx.get(ref);if(!current.exists)throw new Error("Match not found.");const data=current.data()||{};if(data.status!=="waiting")throw new Error("This match is no longer waiting for a player.");if(data.players?.X===uid)throw new Error("You created this match. Invite another player.");tx.update(ref,{status:"playing","players.O":uid,playerIds:[...(data.playerIds||[data.players.X]),uid],["playerNames."+uid]:name,updatedAtMs:Date.now(),updatedAt:FieldValue.serverTimestamp()});});
+   await db.runTransaction(async(tx:any)=>{const current=await tx.get(ref);if(!current.exists)throw new Error("Match not found.");const data=current.data()||{};if(data.status!=="waiting")throw new Error("This match is no longer waiting for a player.");if(data.players?.X===uid)throw new Error("You created this match. Invite another player.");await reserveStake(tx,db,uid,Number(data.stake||0),ref.id);tx.update(ref,{status:"playing",pot:Number(data.stake||0)*2,"players.O":uid,playerIds:[...(data.playerIds||[data.players.X]),uid],["playerNames."+uid]:name,updatedAtMs:Date.now(),updatedAt:FieldValue.serverTimestamp()});});
    const latest=await ref.get();return json(res,200,{match:publicMatch(ref.id,latest.data(),uid),message:"You joined the match."});
   }
   if(action==="move"){
@@ -63,8 +100,10 @@ export default async function handler(req:any,res:any){
       const aiIndex=chooseTicAiMove(board,turn,game.difficulty||"medium");board=applyTicMove(board,turn,aiIndex);winner=ticOutcome(board);turn=turn==="X"?"O":"X";
     }
     const status=winner?"finished":"playing",result=winner?{winner:winner==="draw"?null:game.players?.[winner],winningMark:winner,draw:winner==="draw"}:null;
-    const updated={...game,board,turn,status,winner:result?.winner||null,result,updatedAtMs:Date.now()};
-    tx.update(ref,{board,turn,status,winner:updated.winner,result,updatedAtMs:updated.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});return updated;
+    let payouts:Record<string,number>={},pot=Number(game.pot||0);
+    if(winner){const settled=await settleStake(tx,db,id,game,result?.winner||null,winner==="draw");payouts=settled.payouts;pot=settled.pot;}
+    const updated={...game,board,turn,status,winner:result?.winner||null,result,payouts,pot,updatedAtMs:Date.now()};
+    tx.update(ref,{board,turn,status,winner:updated.winner,result,payouts,pot,updatedAtMs:updated.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});return updated;
    });
    return json(res,200,{match:publicMatch(id,data,uid),message:data.status==="finished"?(data.result?.draw?"The match ended in a draw.":data.winner===uid?"You won the match!":"The match has ended."):"Move recorded."});
   }
