@@ -54,7 +54,7 @@ test("Texas Hold'em selects the best five of seven and rejects duplicate cards",
 });
 
 
-import { applyPokerAction } from "./game-engines.ts";
+import { applyPokerAction, resolvePokerShowdown } from "./game-engines.ts";
 
 const bettingState = () => ({
   seats: [
@@ -114,4 +114,17 @@ test("Poker completes a betting street only after every live player has acted", 
   const third=applyPokerAction(second.state,"p3","check");
   assert.equal(third.roundComplete,true);
   assert.equal(third.state.street,"preflop");
+});
+
+
+test("Poker showdown awards main and side pots to the correct eligible hands", () => {
+  const community=[c(2,"D"),c(3,"C"),c(4,"S"),c(8,"H"),c(9,"D")];
+  const result=resolvePokerShowdown([
+    {uid:"short",stack:0,committed:0,totalCommitted:100,folded:false,allIn:true,acted:true,holeCards:[c(14,"S"),c(14,"H")]},
+    {uid:"middle",stack:0,committed:0,totalCommitted:200,folded:false,allIn:true,acted:true,holeCards:[c(13,"S"),c(13,"H")]},
+    {uid:"deep",stack:0,committed:0,totalCommitted:200,folded:false,allIn:false,acted:true,holeCards:[c(12,"S"),c(12,"H")]}
+  ],community);
+  assert.equal(result.totalPot,500);
+  assert.deepEqual(result.payouts,{short:300,middle:200});
+  assert.deepEqual(result.pots.map(p=>p.amount),[300,200]);
 });
