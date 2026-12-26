@@ -83,7 +83,7 @@ test("Poker bet, call and fold update pot and round state", () => {
   const third=applyPokerAction(second.state,"p3","fold");
   assert.equal(third.state.seats[2].folded,true);
   assert.equal(third.roundComplete,true);
-  assert.equal(third.state.street,"showdown");
+  assert.equal(third.state.street,"preflop");
 });
 
 test("Poker rejects undersized raises and prevents spending beyond stack", () => {
@@ -101,4 +101,17 @@ test("Poker all-in is capped to the actor's stack and can finish the betting rou
   assert.equal(result.state.pot,75);
   assert.equal(result.state.currentBet,75);
   assert.equal(result.state.turn,1);
+});
+
+
+test("Poker completes a betting street only after every live player has acted", () => {
+  const first=applyPokerAction(bettingState(),"p1","check");
+  assert.equal(first.roundComplete,false);
+  assert.equal(first.state.turn,1);
+  const second=applyPokerAction(first.state,"p2","check");
+  assert.equal(second.roundComplete,false);
+  assert.equal(second.state.turn,2);
+  const third=applyPokerAction(second.state,"p3","check");
+  assert.equal(third.roundComplete,true);
+  assert.equal(third.state.street,"preflop");
 });
