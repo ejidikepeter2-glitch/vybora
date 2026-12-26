@@ -150,6 +150,7 @@ export function applyPokerAction(state:PokerBettingState, uid:string, action:Pok
   } else if (action==="bet" || action==="raise") {
     if (amount<=state.currentBet || amount<=actor.committed) throw new Error("Bet or raise must exceed the current bet.");
     if (state.currentBet===0 && action!=="bet") throw new Error("Use bet when no bet has been made.");
+    if (state.currentBet===0 && amount<state.minRaise && amount-actor.committed!==actor.stack) throw new Error("Bet is below the minimum bet.");
     if (state.currentBet>0 && action!=="raise") throw new Error("Use raise when facing an existing bet.");
     const increase=amount-state.currentBet;
     if (state.currentBet>0 && increase<state.minRaise && amount-actor.committed!==actor.stack) throw new Error("Raise is below the minimum raise.");
