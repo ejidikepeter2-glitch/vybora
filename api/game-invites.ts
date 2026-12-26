@@ -8,8 +8,80 @@ const deck=():Card[]=>["♠","♥","♦","♣"].flatMap(suit=>Array.from({length
 function shuffle<T>(a:T[]){const x=[...a];for(let i=x.length-1;i>0;i--){const j=randomInt(i+1);[x[i],x[j]]=[x[j],x[i]];}return x;}
 async function reservePoker(tx:any,db:any,uid:string,amount:number,id:string){const wref=db.collection("wallets").doc(uid),key="poker:"+id+":entry:"+uid,lref=db.collection("walletTransactions").doc(ledgerId(uid,key)),[w,l]=await Promise.all([tx.get(wref),tx.get(lref)]);if(l.exists)throw new Error("This Poker entry has already been charged.");const balance=Number(w.data()?.ecoinBalance||0);if(!Number.isSafeInteger(balance)||balance<amount)throw new Error("Insufficient Ecoin. You need "+amount+" Ecoin including the Poker fee.");const next=balance-amount,stamp=FieldValue.serverTimestamp();if(w.exists)tx.update(wref,{ecoinBalance:next,updatedAt:stamp});else tx.create(wref,{userId:uid,ecoinBalance:next,egoldBalance:0,createdAt:stamp,updatedAt:stamp});tx.create(lref,{userId:uid,currency:"ecoin",amount:-amount,balanceAfter:next,feature:"poker",type:"reserve",description:"Poker invited table buy-in and game fee",referenceId:id,idempotencyKey:key,createdAt:stamp});}
 async function reserve(tx:any,db:any,uid:string,stake:number,game:string,id:string){if(!stake)return;const wref=db.collection("wallets").doc(uid),key=game+":"+id+":entry",lref=db.collection("walletTransactions").doc(ledgerId(uid,key)),[w,l]=await Promise.all([tx.get(wref),tx.get(lref)]);if(l.exists)throw new Error("This invitation entry has already been charged.");const balance=Number(w.data()?.ecoinBalance||0);if(!Number.isSafeInteger(balance)||balance<stake)throw new Error("Insufficient Ecoin. You need "+stake+" Ecoin to accept this invitation.");const next=balance-stake,stamp=FieldValue.serverTimestamp();if(w.exists)tx.update(wref,{ecoinBalance:next,updatedAt:stamp});else tx.create(wref,{userId:uid,ecoinBalance:next,egoldBalance:0,createdAt:stamp,updatedAt:stamp});tx.create(lref,{userId:uid,currency:"ecoin",amount:-stake,balanceAfter:next,feature:game,type:"reserve",description:game+" invited match entry",referenceId:id,idempotencyKey:key,createdAt:stamp});}
+
+const EXPIRY_HOUR=60*60*1000;
+const expiryLedgerId=(uid:string,key:string)=>createHash("sha256").update(uid+":"+key).digest("hex");
+type ExpiryRefund={uid:string;amount:number;feature:string;description:string};
+async function removeExpiredGameData(db:any,collection:string,id:string,privateCollection:string|null,subcollection:string|null){
+ if(subcollection){const s=await db.collection(collection).doc(id).collection(subcollection).get();for(let i=0;i<s.docs.length;i+=400){const batch=db.batch();s.docs.slice(i,i+400).forEach((d:any)=>batch.delete(d.ref));await batch.commit();}}
+ if(privateCollection)await db.collection(privateCollection).doc(id).delete().catch(()=>{});
+ await db.collection(collection).doc(id).delete();
+}
+function gameExpiryRefunds(type:string,data:any,players:any[]):ExpiryRefund[]{
+ if(type==="poker")return(Array.isArray(data.seats)?data.seats:[]).filter((s:any)=>s?.uid&&!String(s.uid).startsWith("__")).map((s:any)=>({uid:String(s.uid),amount:Number(data.buyIn||0)+Number(data.fee||0),feature:"poker",description:"Refund for Poker table expired after one hour"}));
+ if(type==="jack-mate")return players.map((d:any)=>d.data()).filter((p:any)=>p?.uid&&!p.isBot&&!String(p.uid).startsWith("__")).map((p:any)=>({uid:String(p.uid),amount:Number(p.stake||0),feature:"jack-mate",description:"Refund for Jack n Mate round expired after one hour"}));
+ const ids=Array.isArray(data.playerIds)?data.playerIds:[data.players?.X,data.players?.O].filter(Boolean);
+ const unique=[...new Set(ids.filter((v:any)=>typeof v==="string"&&!v.startsWith("__")))] as string[];
+ const stake=Number(data.stake||0);
+ return unique.filter(uid=>stake>0).map(uid=>({uid,amount:stake,feature:type,description:"Refund for "+(type==="cricket"?"Cricket match":"Tic Tac Toe match")+" expired after one hour"}));
+}
+async function expireGameRoom(db:any,config:any,doc:any,cutoff:number){
+ const ref=doc.ref,id=doc.id;
+ const expired=await db.runTransaction(async(tx:any)=>{
+  const snap=await tx.get(ref);if(!snap.exists)return false;
+  const data=snap.data()||{};
+  if(data.status==="expired")return true;
+  const allowed=config.type==="jack-mate"?["open"]:["waiting","playing"];
+  if(!allowed.includes(String(data.status||""))||!Number(data.createdAtMs)||Number(data.createdAtMs)>cutoff)return false;
+  let players:any[]=[];
+  if(config.subcollection){const ps=await tx.get(ref.collection(config.subcollection));players=ps.docs;}
+  const controlRef=config.type==="jack-mate"?db.collection("jackMateControl").doc("active"):null;
+  const control=controlRef?await tx.get(controlRef):null;
+  const refunds=gameExpiryRefunds(config.type,data,players);
+  const refs=refunds.map(r=>({r,wallet:db.collection("wallets").doc(r.uid),ledger:db.collection("walletTransactions").doc(expiryLedgerId(r.uid,"game-expiry:"+config.type+":"+id+":"+r.uid))}));
+  const snaps=await Promise.all(refs.flatMap(x=>[tx.get(x.wallet),tx.get(x.ledger)]));
+  const stamp=FieldValue.serverTimestamp();
+  for(let i=0;i<refs.length;i++){
+   const {r,wallet,ledger}=refs[i],w=snaps[i*2],l=snaps[i*2+1];if(l.exists)continue;
+   const balance=Number(w.data()?.ecoinBalance||0);
+   if(!Number.isSafeInteger(r.amount)||r.amount<=0||!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(balance+r.amount))throw new Error("Invalid Ecoin wallet while expiring "+config.type+" room "+id+".");
+   const next=balance+r.amount;
+   if(w.exists)tx.update(wallet,{ecoinBalance:next,updatedAt:stamp});else tx.create(wallet,{userId:r.uid,ecoinBalance:next,egoldBalance:0,createdAt:stamp,updatedAt:stamp});
+   const key="game-expiry:"+config.type+":"+id+":"+r.uid;
+   tx.create(ledger,{userId:r.uid,currency:"ecoin",amount:r.amount,balanceAfter:next,feature:r.feature,type:"refund",description:r.description,referenceId:id,idempotencyKey:key,createdAt:stamp});
+  }
+  tx.update(ref,{status:"expired",expiredAt:stamp,expiryReason:"Unfinished game room exceeded the one-hour limit",updatedAt:stamp});
+  if(control?.exists&&control.data()?.roundId===id)tx.update(controlRef,{status:"expired",expiredAt:stamp});
+  return true;
+ });
+ if(expired)await removeExpiredGameData(db,config.collection,id,config.privateCollection,config.subcollection);
+ return expired;
+}
+async function runGameExpiry(db:any){
+ const cutoff=Date.now()-EXPIRY_HOUR,configs=[
+  {type:"poker",collection:"pokerTables",privateCollection:"pokerPrivate",subcollection:null},
+  {type:"jack-mate",collection:"jackMateRounds",privateCollection:"jackMatePrivate",subcollection:"players"},
+  {type:"tic-tac-toe",collection:"ticTacToeMatches",privateCollection:null,subcollection:null},
+  {type:"cricket",collection:"cricketMatches",privateCollection:"cricketPrivate",subcollection:null}
+ ];
+ const expired:Record<string,number>={};
+ for(const config of configs){
+  const snap=await db.collection(config.collection).where("createdAtMs","<=",cutoff).orderBy("createdAtMs","asc").limit(250).get();
+  let count=0;
+  for(const doc of snap.docs){if(count>=50)break;const status=String(doc.data()?.status||"");if(status==="expired"){await removeExpiredGameData(db,config.collection,doc.id,config.privateCollection,config.subcollection);count++;}else if((config.type==="jack-mate"?status==="open":["waiting","playing"].includes(status))&&await expireGameRoom(db,config,doc,cutoff))count++;}
+  expired[config.type]=count;
+ }
+ return{ok:true,cutoff,expired,total:Object.values(expired).reduce((a,b)=>a+b,0)};
+}
 export default async function handler(req:any,res:any){try{
- const {db,auth}=adminServices(),header=String(req.headers.authorization||""),token=header.startsWith("Bearer ")?header.slice(7):"";
+ const {db,auth}=adminServices();
+ const requestBody=req.body&&typeof req.body==="object"?req.body:{};
+ if(req.method==="POST"&&requestBody.action==="cleanup"){
+  const secret=String(process.env.CRON_SECRET||""),authorization=String(req.headers.authorization||"");
+  if(!secret||authorization!=="Bearer "+secret)return json(res,401,{error:"Unauthorized scheduled cleanup request."});
+  return json(res,200,await runGameExpiry(db));
+ }
+ const header=String(req.headers.authorization||""),token=header.startsWith("Bearer ")?header.slice(7):"";
  if(!token)return json(res,401,{error:"Sign in to manage game invitations."});
  const decoded=await auth.verifyIdToken(token),uid=decoded.uid,name=clean(req.headers["x-player-name"],80)||clean(decoded.name,80)||"VYBORA player";
  if(req.method!=="POST")return json(res,405,{error:"Method not allowed."});
