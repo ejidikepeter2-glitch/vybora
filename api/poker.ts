@@ -37,7 +37,7 @@ async function creditPlayers(tx:any,db:any,tableId:string,t:Table,privateState:P
  for(let i=0;i<credits.length;i++){
   const c=credits[i],walletSnap=snaps[i*2],ledgerSnap=snaps[i*2+1];if(ledgerSnap.exists)continue;
   const balance=Number(walletSnap.data()?.ecoinBalance||0),next=balance+c.amount;
-  if(!Number.isSafeInteger(balance)||!Number.isSafeInteger(next))throw new Error("A Poker wallet balance is invalid.");
+  if(!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(next)||next<0)throw new Error("A Poker wallet balance is invalid.");
   if(walletSnap.exists)tx.update(refs[i].wallet,{ecoinBalance:next,updatedAt:stamp});else tx.create(refs[i].wallet,{userId:c.uid,ecoinBalance:next,egoldBalance:0,createdAt:stamp,updatedAt:stamp});
   tx.create(refs[i].ledger,{userId:c.uid,currency:"ecoin",amount:c.amount,balanceAfter:next,feature:"poker",type:"settlement",description:"Poker table settlement",referenceId:tableId,idempotencyKey:"poker:"+tableId+":settlement",createdAt:stamp});
  }
@@ -108,7 +108,7 @@ export default async function handler(req:any,res:any){
   }
   if(action==="leave"){
    await db.runTransaction(async(tx:any)=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table;if(t.status!=="waiting")throw new Error("You cannot leave a table after the hand has started.");const seat=t.seats.find(s=>s.uid===uid);if(!seat)throw new Error("You are not seated at this table.");
-    const walletRef=db.collection("wallets").doc(uid),key="poker:"+id+":leave:"+uid,ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key)),[walletSnap,ledgerSnap]=await Promise.all([tx.get(walletRef),tx.get(ledgerRef)]);if(!ledgerSnap.exists){const balance=Number(walletSnap.data()?.ecoinBalance||0),amount=t.buyIn+FEE,stamp=FieldValue.serverTimestamp();if(walletSnap.exists)tx.update(walletRef,{ecoinBalance:balance+amount,updatedAt:stamp});else tx.create(walletRef,{userId:uid,ecoinBalance:amount,egoldBalance:0,createdAt:stamp,updatedAt:stamp});tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount,balanceAfter:balance+amount,feature:"poker",type:"refund",description:"Poker waiting-table cancellation refund",referenceId:id,idempotencyKey:key,createdAt:stamp});}
+    const walletRef=db.collection("wallets").doc(uid),key="poker:"+id+":leave:"+uid,ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key)),[walletSnap,ledgerSnap]=await Promise.all([tx.get(walletRef),tx.get(ledgerRef)]);if(!ledgerSnap.exists){const balance=Number(walletSnap.data()?.ecoinBalance||0),amount=t.buyIn+FEE,stamp=FieldValue.serverTimestamp();if(!Number.isSafeInteger(balance)||balance<0)throw new Error("A Poker wallet balance is invalid.");if(walletSnap.exists)tx.update(walletRef,{ecoinBalance:balance+amount,updatedAt:stamp});else tx.create(walletRef,{userId:uid,ecoinBalance:amount,egoldBalance:0,createdAt:stamp,updatedAt:stamp});tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount,balanceAfter:balance+amount,feature:"poker",type:"refund",description:"Poker waiting-table cancellation refund",referenceId:id,idempotencyKey:key,createdAt:stamp});}
     t.seats=t.seats.filter(s=>s.uid!==uid);if(t.ownerId===uid&&t.seats.length)t.ownerId=t.seats[0].uid;t.updatedAtMs=Date.now();if(!t.seats.length)t.status="cancelled";tx.update(ref,{seats:t.seats,ownerId:t.ownerId,status:t.status,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});});
    return json(res,200,{ok:true,message:"You left the waiting table and your buy-in and fee were refunded."});
   }
