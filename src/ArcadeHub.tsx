@@ -5,6 +5,7 @@ import {ArrowLeft,ArrowRight,Clock3,Coins,LockKeyhole,ShieldCheck,Spade,Trophy,U
 import CurrencyCoin from "./CurrencyCoin";
 import PokerTable from "./PokerTable";
 import CricketGame from "./CricketGame";
+import GameHelp from "./GameHelp";
 
 type Game="home"|"jack"|"poker"|"cricket";
 async function readApiJson(response:Response){
@@ -54,7 +55,7 @@ export default function ArcadeHub({user,onMemoryMatch,onTicTacToe,friends=[]}:{u
   </>:<>
    <button className="vy-arcade-back" onClick={back}><ArrowLeft size={16}/> All games</button>
    {game==="cricket"?<CricketGame user={user} friends={friends} onBack={back}/>:game==="jack"?<>
-    <div className="vy-arcade-detail-heading"><div><span className="vy-arcade-game-tag">JACK N MATE · LIVE ROUND</span><h2>One round. Up to two cards each.</h2><p>Everyone joins the same round at the creator's stake. The server closes it after exactly two minutes.</p></div><div className="vy-arcade-large-card">A<span>♠</span></div></div>
+    <GameHelp title="How to play Jack n Mate"><ol><li>The round creator sets the Ecoin stake and starts a shared two-minute round.</li><li>Players join before the countdown ends and choose one or two cards. Each card costs the displayed stake.</li><li>The server deals unique cards. The highest card rank wins; equal highest ranks share the prize pool.</li><li>If fewer than two eligible players join, entry stakes are refunded. The House Bot, when selected, uses its own virtual bankroll.</li></ol></GameHelp><div className="vy-arcade-detail-heading"><div><span className="vy-arcade-game-tag">JACK N MATE · LIVE ROUND</span><h2>One round. Up to two cards each.</h2><p>Everyone joins the same round at the creator's stake. The server closes it after exactly two minutes.</p></div><div className="vy-arcade-large-card">A<span>♠</span></div></div>
     <div className="vy-arcade-stats-grid"><div><small>Entry range</small><b>50 – 50,000</b><span>Ecoin per card</span></div><div><small>Round length</small><b>02:00</b><span>Shared countdown</span></div><div><small>Card picks</small><b>1 or 2</b><span>Second card optional</span></div><div><small>Platform fee</small><b>0 Ecoin</b><span>No platform fee</span></div></div>
     {round&&<div className="vy-arcade-panel"><div className="vy-arcade-panel-head"><div><span>{isOpen?"LIVE ROUND":"LAST ROUND RESULT"}</span><h3>{isOpen?"Round in progress":"Round settled"}</h3></div><span className="vy-arcade-status">{isOpen?"LIVE":"FINISHED"}</span></div>
      {isOpen&&<div className="vy-arcade-countdown"><Clock3/><b>{String(minutes).padStart(2,"0")}:{String(seconds).padStart(2,"0")}</b><span>time remaining</span></div>}
