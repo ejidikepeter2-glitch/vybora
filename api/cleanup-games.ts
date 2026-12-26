@@ -48,6 +48,7 @@ async function expireOne(db:any,config:{type:string;collection:string;privateCol
     const snap=await tx.get(ref);
     if(!snap.exists)return{expired:false,entries:[]};
     const data=snap.data()||{};
+    if(data.status==="expired")return{expired:true,entries:[]};
     if(!["waiting","playing","open"].includes(String(data.status||"")))return{expired:false,entries:[]};
     const created=Number(data.createdAtMs||0);
     if(!created||created>cutoff)return{expired:false,entries:[]};
@@ -56,6 +57,8 @@ async function expireOne(db:any,config:{type:string;collection:string;privateCol
       const entrySnap=await tx.get(ref.collection(config.subcollection));
       entries=entrySnap.docs;
     }
+    const controlRef=config.type==="jack-mate"?db.collection("jackMateControl").doc("active"):null;
+    const controlSnap=controlRef?await tx.get(controlRef):null;
     const refunds=refundList(config.type,data,entries);
     const ledgerKey=(uid:string)=>"game-expiry:"+config.type+":"+id+":"+uid;
     const refs=refunds.map(r=>({refund:r,wallet:db.collection("wallets").doc(r.uid),ledger:db.collection("walletTransactions").doc(hash(r.uid,ledgerKey(r.uid)))}));
@@ -72,6 +75,7 @@ async function expireOne(db:any,config:{type:string;collection:string;privateCol
       tx.create(ledger,{userId:refund.uid,currency:"ecoin",amount:refund.amount,balanceAfter:next,feature:refund.feature,type:"refund",description:refund.description,referenceId:id,idempotencyKey:ledgerKey(refund.uid),createdAt:stamp});
     }
     tx.update(ref,{status:"expired",expiredAt:stamp,expiryReason:"Unfinished game room exceeded the one-hour limit",updatedAt:stamp});
+    if(controlSnap?.exists&&controlSnap.data()?.roundId===id)tx.update(controlRef,{status:"expired",expiredAt:stamp});
     return{expired:true,entries};
   });
   if(outcome.expired){
@@ -82,34 +86,17 @@ async function expireOne(db:any,config:{type:string;collection:string;privateCol
 }
 async function processGame(db:any,config:{type:string;collection:string;privateCollection:string|null;subcollection:string|null},cutoff:number){
   let count=0;
-  for(const status of (config.type==="jack-mate"?["open"]:["waiting","playing"])){
-    const snap=await db.collection(config.collection).where("status","==",status).limit(250).get();
-    const candidates=snap.docs.filter((d:any)=>Number(d.data()?.createdAtMs||0)>0&&Number(d.data()?.createdAtMs||0)<=cutoff).slice(0,MAX_ROOMS_PER_GAME-count);
-    for(const doc of candidates){
+  const snap=await db.collection(config.collection).where("createdAtMs","<=",cutoff).orderBy("createdAtMs","asc").limit(250).get();
+  for(const doc of snap.docs){
+    const status=String(doc.data()?.status||"");
+    if(status==="expired"){
+      await purgeRoom(db,config.collection,doc.id,config.privateCollection,config.subcollection);
+      count++;
+    }else if((config.type==="jack-mate"?status==="open":["waiting","playing"].includes(status))){
       if(await expireOne(db,config,doc,cutoff))count++;
-      if(count>=MAX_ROOMS_PER_GAME)break;
     }
+    if(count>=MAX_ROOMS_PER_GAME)break;
   }
   return count;
 }
-export default async function handler(req:any,res:any){
-  if(req.method!=="GET"&&req.method!=="POST")return res.status(405).json({error:"Method not allowed."});
-  const secret=String(process.env.CRON_SECRET||"");
-  const authorization=String(req.headers.authorization||"");
-  if(!secret||authorization!=="Bearer "+secret)return res.status(401).json({error:"Unauthorized scheduled cleanup request."});
-  try{
-    const {db}=adminServices(),cutoff=Date.now()-HOUR;
-    const configs=[
-      {type:"poker",collection:"pokerTables",privateCollection:"pokerPrivate",subcollection:null},
-      {type:"jack-mate",collection:"jackMateRounds",privateCollection:"jackMatePrivate",subcollection:"players"},
-      {type:"tic-tac-toe",collection:"ticTacToeMatches",privateCollection:null,subcollection:null},
-      {type:"cricket",collection:"cricketMatches",privateCollection:"cricketPrivate",subcollection:null}
-    ];
-    const results:Record<string,number>={};
-    for(const config of configs)results[config.type]=await processGame(db,config,cutoff);
-    return res.status(200).json({ok:true,cutoff,expired:results,total:Object.values(results).reduce((a,b)=>a+b,0)});
-  }catch(error:any){
-    console.error("Scheduled game expiry failed:",error);
-    return res.status(500).json({error:"Game expiry cleanup failed. No room should be treated as deleted unless its refund transaction completed."});
-  }
-}
+
