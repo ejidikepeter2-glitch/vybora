@@ -55,23 +55,31 @@ export default async function handler(req:any,res:any){
   const {db,auth}=adminServices();
   const header=String(req.headers.authorization||""),token=header.startsWith("Bearer ")?header.slice(7):"";
   if(!token)return json(res,401,{error:"Sign in to play."});
-  const decoded=await auth.verifyIdToken(token),uid=decoded.uid;
+  const decoded=await auth.verifyIdToken(token),uid=decoded.uid,isOwner=String(decoded.email||"").toLowerCase()==="ejidikepeter2@gmail.com"&&decoded.email_verified===true;
   const name=clean(req.headers["x-player-name"],80)||clean(decoded.name,80)||"VYBORA player";
   if(req.method==="GET"){
    const control=await db.collection("jackMateControl").doc("active").get();
-   if(!control.exists)return json(res,200,{active:null});
+   if(!control.exists){const house=isOwner?await db.collection("jackMateHouse").doc("treasury").get():null;return json(res,200,{active:null,houseBalance:isOwner?Number(house?.data()?.ecoinBalance||0):null});}
    const roundId=String(control.data()?.roundId||"");
    const roundRef=db.collection("jackMateRounds").doc(roundId);
    let snap=await roundRef.get();
-   if(!snap.exists)return json(res,200,{active:null});
+   if(!snap.exists){const house=isOwner?await db.collection("jackMateHouse").doc("treasury").get():null;return json(res,200,{active:null,houseBalance:isOwner?Number(house?.data()?.ecoinBalance||0):null});}
    let round=snap.data()||{};
    if(round.status==="open"&&Date.now()>=Number(round.endsAtMs||0)){await settle(db,roundId);snap=await roundRef.get();round=snap.data()||{};}
    const [playersSnap,privateSnap]=await Promise.all([roundRef.collection("players").get(),db.collection("jackMatePrivate").doc(roundId).get()]);
    const players=playersSnap.docs.map((d:any)=>{const p=d.data();return{uid:p.uid,name:p.name,stake:p.stake,cardCount:p.cardCount,hasPicked:true,cards:round.status==="settled"?(privateSnap.data()?.cards?.[p.uid]||[]):p.uid===uid?(privateSnap.data()?.cards?.[uid]||[]):[]};});
-   return json(res,200,{active:{id:roundId,status:round.status,stake:round.stake,createdAtMs:round.createdAtMs,endsAtMs:round.endsAtMs,remainingMs:Math.max(0,Number(round.endsAtMs||0)-Date.now()),pot:Number(round.pot||0),players,result:round.result||null}});
+   const houseSnap=isOwner?await db.collection("jackMateHouse").doc("treasury").get():null;
+   return json(res,200,{active:{id:roundId,status:round.status,stake:round.stake,createdAtMs:round.createdAtMs,endsAtMs:round.endsAtMs,remainingMs:Math.max(0,Number(round.endsAtMs||0)-Date.now()),pot:Number(round.pot||0),players,result:round.result||null},houseBalance:isOwner?Number(houseSnap?.data()?.ecoinBalance||0):null});
   }
   if(req.method!=="POST")return json(res,405,{error:"Method not allowed."});
   const body=req.body&&typeof req.body==="object"?req.body:{},action=clean(body.action,24);
+  if(action==="fund_bot_reserve"){
+   if(!isOwner)return json(res,403,{error:"Only the verified VYBORA owner can fund the Poker AI reserve."});
+   const amount=Number(body.amount);if(!Number.isSafeInteger(amount)||amount<100||amount>1000000)return json(res,400,{error:"Enter 100–1,000,000 Ecoin to fund the Poker AI reserve."});
+   const walletRef=db.collection("wallets").doc(uid),houseRef=db.collection("jackMateHouse").doc("treasury"),ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,"poker-house:"+randomUUID()));
+   await db.runTransaction(async(tx:any)=>{const [walletSnap,houseSnap]=await Promise.all([tx.get(walletRef),tx.get(houseRef)]);const balance=Number(walletSnap.data()?.ecoinBalance||0),houseBalance=Number(houseSnap.data()?.ecoinBalance||0);if(!Number.isSafeInteger(balance)||balance<amount)throw new Error("Insufficient Ecoin to fund the Poker AI reserve.");if(!Number.isSafeInteger(houseBalance)||houseBalance<0)throw new Error("Poker AI reserve balance is invalid.");const now=FieldValue.serverTimestamp();tx.update(walletRef,{ecoinBalance:balance-amount,updatedAt:now});tx.set(houseRef,{ecoinBalance:houseBalance+amount,updatedAt:now},{merge:true});tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount:-amount,balanceAfter:balance-amount,feature:"poker-house",type:"reserve_fund",description:"Transferred Ecoin into the Poker AI reserve",createdAt:now});tx.create(db.collection("jackMateHouseTransactions").doc("poker-fund:"+randomUUID()),{amount,fromUserId:uid,description:"Owner-funded Poker AI reserve",createdAt:now});});
+   const house=await houseRef.get();return json(res,200,{ok:true,houseBalance:Number(house.data()?.ecoinBalance||0),message:amount.toLocaleString()+" Ecoin moved from your wallet into the Poker AI reserve."});
+  }
   if(action==="add_bots"){
    const roundId=clean(body.roundId,80);
    if(!roundId)return json(res,400,{error:"Round ID is required."});
