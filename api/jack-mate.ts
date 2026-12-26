@@ -85,10 +85,10 @@ export default async function handler(req:any,res:any){
     const next=balance-amount,stamp=FieldValue.serverTimestamp();
     if(wallet.exists)tx.update(walletRef,{ecoinBalance:next,updatedAt:stamp});else tx.create(walletRef,{userId:uid,ecoinBalance:next,egoldBalance:0,createdAt:stamp,updatedAt:stamp});
     tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount:-amount,balanceAfter:next,feature:"jack-mate",type:"reserve",description:"Jack n Mate round entry",referenceId:roundId,idempotencyKey:key,createdAt:stamp});
-    const cardsDeck=shuffle(multiDeck()),myCards=cardsDeck.splice(0,cardCount),botCards=addBot?cardsDeck.splice(0,1):[],botId="__JACK_BOT__",botStake=addBot?stake:0;
+    const cardsDeck=shuffle(multiDeck()),myCards=cardsDeck.splice(0,cardCount),botCards=addBot?cardsDeck.splice(0,cardCount):[],botId="__JACK_BOT__",botStake=addBot?amount:0;
     tx.create(roundRef,{status:"open",stake,createdAtMs:now,endsAtMs:now+120000,pot:amount+botStake,playerCount:addBot?2:1,createdAt:stamp,botEnabled:addBot});
     tx.create(entryRef,{uid,name,stake:amount,cardCount,joinedAt:now});
-    if(addBot)tx.create(roundRef.collection("players").doc(botId),{uid:botId,name:"VYBORA House Bot",stake:botStake,cardCount:1,isBot:true,unlimitedBankroll:true,joinedAt:now});
+    if(addBot)tx.create(roundRef.collection("players").doc(botId),{uid:botId,name:"VYBORA House Bot",stake:botStake,cardCount,isBot:true,unlimitedBankroll:true,joinedAt:now});
     tx.create(privateRef,{deck:cardsDeck,cards:{[uid]:myCards,...(addBot?{[botId]:botCards}:{})}});
     tx.set(controlRef,{roundId,status:"open",createdAt:stamp});
    });
