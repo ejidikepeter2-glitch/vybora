@@ -55,7 +55,7 @@ export default async function handler(req:any,res:any){
   const {db,auth}=adminServices();
   const header=String(req.headers.authorization||""),token=header.startsWith("Bearer ")?header.slice(7):"";
   if(!token)return json(res,401,{error:"Sign in to play."});
-  const decoded=await auth.verifyIdToken(token),uid=decoded.uid,isOwner=String(decoded.email||"").toLowerCase()==="ejidikepeter2@gmail.com"&&decoded.email_verified===true;
+  const decoded=await auth.verifyIdToken(token),uid=decoded.uid;
   const name=clean(req.headers["x-player-name"],80)||clean(decoded.name,80)||"VYBORA player";
   if(req.method==="GET"){
    const control=await db.collection("jackMateControl").doc("active").get();
@@ -72,7 +72,6 @@ export default async function handler(req:any,res:any){
   }
   if(req.method!=="POST")return json(res,405,{error:"Method not allowed."});
   const body=req.body&&typeof req.body==="object"?req.body:{},action=clean(body.action,24);
-  if(action==="fund_bot_reserve")return json(res,410,{error:"The Jack n Mate bot now uses its own automatic virtual bankroll. Owner funding is no longer required."});
   if(action==="add_bots"){
    const roundId=clean(body.roundId,80);
    if(!roundId)return json(res,400,{error:"Round ID is required."});
