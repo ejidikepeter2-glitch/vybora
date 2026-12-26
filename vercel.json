@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cleanup-games",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}
