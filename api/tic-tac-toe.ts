@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from "node:crypto";
 import {adminServices,FieldValue} from "../server/otp.js";
-import {applyTicMove,chooseTicAiMove,ticOutcome,isValidTicTacToeStake,settleTicTacToeStake,type TicBoard,type TicMark,type TicDifficulty} from "../server/game-engines.ts";
+import {applyTicMove,chooseTicAiMove,ticOutcome,isValidTicTacToeStake,settleTicTacToeStake,type TicBoard,type TicMark,type TicDifficulty} from "../server/game-engines.js";
 
 const clean=(value:unknown,max=120)=>typeof value==="string"?value.trim().slice(0,max):"";
 const ledgerId=(uid:string,key:string)=>createHash("sha256").update(uid+":"+key).digest("hex");
