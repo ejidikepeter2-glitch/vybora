@@ -3,7 +3,7 @@ import {adminServices,FieldValue} from "../server/otp.js";
 import {applyPokerAction,resolvePokerShowdown,type PokerCard,type PokerAction,type PokerBettingState} from "../server/game-engines.ts";
 
 type Seat={uid:string;name:string;stack:number;committed:number;totalCommitted:number;folded:boolean;allIn:boolean;acted:boolean};
-type Table={ownerId:string;name:string;visibility:"public"|"private";status:"waiting"|"playing"|"finished"|"cancelled";buyIn:number;fee:number;maxPlayers:number;seats:Seat[];pot:number;street:"preflop"|"flop"|"turn"|"river"|"showdown";turn:number;currentBet:number;minRaise:number;communityCards:PokerCard[];dealerIndex:number;createdAtMs:number;updatedAtMs:number;result?:any};
+type Table={ownerId:string;name:string;visibility:"public"|"private";status:"waiting"|"playing"|"finished"|"cancelled";buyIn:number;fee:number;maxPlayers:number;seats:Seat[];pot:number;street:"preflop"|"flop"|"turn"|"river"|"showdown";turn:number;currentBet:number;minRaise:number;communityCards:PokerCard[];dealerIndex:number;createdAtMs:number;updatedAtMs:number;turnStartedAtMs:number;result?:any};
 type PrivateState={deck:PokerCard[];holeCards:Record<string,PokerCard[]>};
 const FEE=50,SMALL_BLIND=10,BIG_BLIND=20;
 const clean=(v:unknown,n=100)=>typeof v==="string"?v.trim().slice(0,n):"";
@@ -17,7 +17,7 @@ function nextSeat(seats:Seat[],from:number,canAct=true):number{
 }
 function publicTable(id:string,t:Table,p:PrivateState,uid:string){
  const finished=t.status==="finished";
- return {id,name:t.name,visibility:t.visibility,status:t.status,buyIn:t.buyIn,fee:t.fee,maxPlayers:t.maxPlayers,pot:t.pot,street:t.street,turn:t.turn,currentBet:t.currentBet,minRaise:t.minRaise,communityCards:t.communityCards,dealerIndex:t.dealerIndex,createdAtMs:t.createdAtMs,updatedAtMs:t.updatedAtMs,seats:t.seats.map((s,i)=>({uid:s.uid,name:s.name,stack:s.stack,committed:s.committed,totalCommitted:s.totalCommitted,folded:s.folded,allIn:s.allIn,isDealer:i===t.dealerIndex,holeCards:finished?(p.holeCards[s.uid]||[]):s.uid===uid?(p.holeCards[s.uid]||[]):[]})),isMyTurn:t.status==="playing"&&t.seats[t.turn]?.uid===uid,result:t.result||null};
+ return {id,name:t.name,visibility:t.visibility,status:t.status,buyIn:t.buyIn,fee:t.fee,maxPlayers:t.maxPlayers,pot:t.pot,street:t.street,turn:t.turn,currentBet:t.currentBet,minRaise:t.minRaise,communityCards:t.communityCards,dealerIndex:t.dealerIndex,createdAtMs:t.createdAtMs,updatedAtMs:t.updatedAtMs,turnStartedAtMs:t.turnStartedAtMs,turnDeadlineMs:t.turnStartedAtMs+30000,seats:t.seats.map((s,i)=>({uid:s.uid,name:s.name,isBot:s.uid.startsWith("__POKER_BOT__"),stack:s.stack,committed:s.committed,totalCommitted:s.totalCommitted,folded:s.folded,allIn:s.allIn,isDealer:i===t.dealerIndex,holeCards:finished?(p.holeCards[s.uid]||[]):s.uid===uid?(p.holeCards[s.uid]||[]):[]})),isMyTurn:t.status==="playing"&&t.seats[t.turn]?.uid===uid,result:t.result||null};
 }
 async function debitEntry(tx:any,db:any,uid:string,amount:number,tableId:string,key:string,description:string){
  const walletRef=db.collection("wallets").doc(uid),ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
@@ -30,16 +30,27 @@ async function debitEntry(tx:any,db:any,uid:string,amount:number,tableId:string,
  tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount:-amount,balanceAfter:next,feature:"poker",type:"reserve",description,referenceId:tableId,idempotencyKey:key,createdAt:stamp});
 }
 async function creditPlayers(tx:any,db:any,tableId:string,t:Table,privateState:PrivateState,payouts:Record<string,number>,result:any){
- const credits=t.seats.map(s=>({uid:s.uid,amount:s.stack+Number(payouts[s.uid]||0)})).filter(x=>x.amount>0);
- const refs=credits.map(x=>({wallet:db.collection("wallets").doc(x.uid),ledger:db.collection("walletTransactions").doc(ledgerId(x.uid,"poker:"+tableId+":settlement"))}));
- const snaps=await Promise.all(refs.flatMap(x=>[tx.get(x.wallet),tx.get(x.ledger)]));
+ const credits=t.seats.map(s=>({uid:s.uid,amount:s.stack+Number(payouts[s.uid]||0),isBot:s.uid.startsWith("__POKER_BOT__")})).filter(x=>x.amount>0);
+ const humans=credits.filter(x=>!x.isBot),botTotal=credits.filter(x=>x.isBot).reduce((sum,x)=>sum+x.amount,0);
+ const refs=humans.map(x=>({wallet:db.collection("wallets").doc(x.uid),ledger:db.collection("walletTransactions").doc(ledgerId(x.uid,"poker:"+tableId+":settlement"))}));
+ const [snaps,houseSnap,houseLedgerSnap]=await Promise.all([
+  Promise.all(refs.flatMap(x=>[tx.get(x.wallet),tx.get(x.ledger)])),
+  tx.get(db.collection("jackMateHouse").doc("treasury")),
+  tx.get(db.collection("pokerHouseTransactions").doc("settlement:"+tableId))
+ ]);
  const stamp=FieldValue.serverTimestamp();
- for(let i=0;i<credits.length;i++){
-  const c=credits[i],walletSnap=snaps[i*2],ledgerSnap=snaps[i*2+1];if(ledgerSnap.exists)continue;
+ for(let i=0;i<humans.length;i++){
+  const c=humans[i],walletSnap=snaps[i*2],ledgerSnap=snaps[i*2+1];if(ledgerSnap.exists)continue;
   const balance=Number(walletSnap.data()?.ecoinBalance||0),next=balance+c.amount;
   if(!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(next)||next<0)throw new Error("A Poker wallet balance is invalid.");
   if(walletSnap.exists)tx.update(refs[i].wallet,{ecoinBalance:next,updatedAt:stamp});else tx.create(refs[i].wallet,{userId:c.uid,ecoinBalance:next,egoldBalance:0,createdAt:stamp,updatedAt:stamp});
   tx.create(refs[i].ledger,{userId:c.uid,currency:"ecoin",amount:c.amount,balanceAfter:next,feature:"poker",type:"settlement",description:"Poker table settlement",referenceId:tableId,idempotencyKey:"poker:"+tableId+":settlement",createdAt:stamp});
+ }
+ if(botTotal&&!houseLedgerSnap.exists){
+  const houseBalance=Number(houseSnap.data()?.ecoinBalance||0),next=houseBalance+botTotal;
+  if(!Number.isSafeInteger(houseBalance)||houseBalance<0||!Number.isSafeInteger(next)||next<0)throw new Error("Arcade bot reserve is invalid during Poker settlement.");
+  tx.set(db.collection("jackMateHouse").doc("treasury"),{ecoinBalance:next,updatedAt:stamp},{merge:true});
+  tx.create(db.collection("pokerHouseTransactions").doc("settlement:"+tableId),{amount:botTotal,tableId,description:"Poker bot stacks and payouts returned to the Arcade reserve",createdAt:stamp});
  }
  t.status="finished";t.street="showdown";t.result={...result,payouts,finishedAtMs:Date.now()};
  tx.update(db.collection("pokerTables").doc(tableId),{status:"finished",street:"showdown",seats:t.seats,pot:t.pot,result:t.result,updatedAtMs:Date.now(),updatedAt:stamp});
@@ -61,6 +72,26 @@ function runOut(t:Table,p:PrivateState){
  t.street="showdown";
 }
 function buildBettingState(t:Table):PokerBettingState{return{seats:t.seats,turn:t.turn,currentBet:t.currentBet,minRaise:t.minRaise,pot:t.pot,street:t.street};}
+async function advanceAction(tx:any,db:any,id:string,t:Table,p:PrivateState,uid:string,action:PokerAction,amount=0){
+ const applied=applyPokerAction(buildBettingState(t),uid,action,amount);
+ t.seats=applied.state.seats as Seat[];t.pot=applied.state.pot;t.currentBet=applied.state.currentBet;t.minRaise=applied.state.minRaise;t.turn=applied.state.turn;t.street=applied.state.street;
+ const live=t.seats.filter(s=>!s.folded);
+ if(live.length===1){const payouts:Record<string,number>={[live[0].uid]:t.pot};await creditPlayers(tx,db,id,t,p,payouts,{winner:live[0].uid,winningHand:null,pots:[{amount:t.pot,winners:[live[0].uid]}]});return;}
+ if(applied.roundComplete){
+  if(t.street==="river"){t.street="showdown";const showdown=resolvePokerShowdown(t.seats.map(s=>({...s,holeCards:p.holeCards[s.uid]||[]})),t.communityCards);await creditPlayers(tx,db,id,t,p,showdown.payouts,{winnerIds:Object.keys(showdown.payouts),pots:showdown.pots,hands:showdown.hands});return;}
+  revealNext(t,p);
+  const actionable=t.seats.some(s=>!s.folded&&!s.allIn&&s.stack>0);
+  if(!actionable){runOut(t,p);const showdown=resolvePokerShowdown(t.seats.map(s=>({...s,holeCards:p.holeCards[s.uid]||[]})),t.communityCards);await creditPlayers(tx,db,id,t,p,showdown.payouts,{winnerIds:Object.keys(showdown.payouts),pots:showdown.pots,hands:showdown.hands});return;}
+  t.turn=nextSeat(t.seats,t.dealerIndex);if(t.turn<0)throw new Error("No active player can act.");
+ }
+ t.turnStartedAtMs=Date.now();
+}
+function botAction(t:Table,p:PrivateState,seat:Seat):{action:PokerAction;amount?:number}{
+ const owed=Math.max(0,t.currentBet-seat.committed);
+ if(!owed)return{action:"check"};
+ const hole=p.holeCards[seat.uid]||[],pair=hole.length===2&&hole[0].rank===hole[1].rank,high=hole.length===2&&Math.max(hole[0].rank,hole[1].rank)>=12;
+ return owed<=Math.min(seat.stack,BIG_BLIND*4)&&(pair||high)?{action:"call"}:{action:"fold"};
+}
 export default async function handler(req:any,res:any){
  try{
   const header=String(req.headers.authorization||""),token=header.startsWith("Bearer ")?header.slice(7):"";
@@ -79,7 +110,7 @@ export default async function handler(req:any,res:any){
   if(action==="create"){
    const buyIn=Number(body.buyIn),maxPlayers=Number(body.maxPlayers||6),visibility=body.visibility==="private"?"private":"public";
    if(!Number.isSafeInteger(buyIn)||buyIn<1000||buyIn>1000000||!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>9)return json(res,400,{error:"Choose a buy-in from 1,000 to 1,000,000 Ecoin and 2–9 seats."});
-   const id=randomUUID(),ref=tables.doc(id),key="poker:"+id+":entry:"+uid,table:Table={ownerId:uid,name:clean(body.name,40)||name+"'s table",visibility,status:"waiting",buyIn,fee:FEE,maxPlayers,seats:[{uid,name,stack:buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}],pot:0,street:"preflop",turn:0,currentBet:0,minRaise:BIG_BLIND,communityCards:[],dealerIndex:0,createdAtMs:now,updatedAtMs:now};
+   const id=randomUUID(),ref=tables.doc(id),key="poker:"+id+":entry:"+uid,table:Table={ownerId:uid,name:clean(body.name,40)||name+"'s table",visibility,status:"waiting",buyIn,fee:FEE,maxPlayers,seats:[{uid,name,stack:buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}],pot:0,street:"preflop",turn:0,currentBet:0,minRaise:BIG_BLIND,communityCards:[],dealerIndex:0,createdAtMs:now,updatedAtMs:now,turnStartedAtMs:now};
    await db.runTransaction(async(tx:any)=>{await debitEntry(tx,db,uid,buyIn+FEE,id,key,"Poker buy-in and 50 Ecoin game fee");tx.create(ref,{...table,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});tx.create(privateTables.doc(id),{deck:[],holeCards:{},revealed:false,createdAt:FieldValue.serverTimestamp()});});
    return json(res,201,{table:publicTable(id,table,{deck:[],holeCards:{}},uid),message:"Poker table created. Invite friends or wait for players to join."});
   }
@@ -101,7 +132,7 @@ export default async function handler(req:any,res:any){
     for(let card=0;card<2;card++)for(const seat of t.seats)(holeCards[seat.uid]??=[]).push(deck.shift()!);
     const n=t.seats.length,small=t.seats.length===2?t.dealerIndex:(t.dealerIndex+1)%n,big=(small+1)%n;
     t.seats=t.seats.map((s,i)=>({...s,committed:i===small?SMALL_BLIND:i===big?BIG_BLIND:0,totalCommitted:i===small?SMALL_BLIND:i===big?BIG_BLIND:0,stack:s.stack-(i===small?SMALL_BLIND:i===big?BIG_BLIND:0),allIn:false,acted:false}));
-    t.pot=SMALL_BLIND+BIG_BLIND;t.currentBet=BIG_BLIND;t.street="preflop";t.status="playing";t.turn=nextSeat(t.seats,big,false);t.updatedAtMs=Date.now();
+    t.pot=SMALL_BLIND+BIG_BLIND;t.currentBet=BIG_BLIND;t.street="preflop";t.status="playing";t.turn=nextSeat(t.seats,big,false);t.updatedAtMs=Date.now();t.turnStartedAtMs=t.updatedAtMs;
     tx.update(ref,{...t,updatedAt:FieldValue.serverTimestamp()});tx.set(privateRef,{deck,holeCards,revealed:false,updatedAt:FieldValue.serverTimestamp()},{merge:true});result=t;
    });
    const p=(await privateRef.get()).data() as PrivateState;return json(res,200,{table:publicTable(id,result!,p,uid),message:"Cards are dealt. The Texas Hold'em hand has started."});
