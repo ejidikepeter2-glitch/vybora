@@ -2,7 +2,7 @@ import {createHash,randomInt,randomUUID} from "node:crypto";
 import {adminServices,FieldValue} from "../server/otp.js";
 import {applyPokerAction,resolvePokerShowdown,type PokerCard,type PokerAction,type PokerBettingState} from "../server/game-engines.js";
 
-type Seat={uid:string;name:string;stack:number;committed:number;totalCommitted:number;folded:boolean;allIn:boolean;acted:boolean};
+type Seat={uid:string;name:string;entryKey?:string;stack:number;committed:number;totalCommitted:number;folded:boolean;allIn:boolean;acted:boolean};
 type Table={ownerId:string;name:string;visibility:"public"|"private";status:"waiting"|"playing"|"finished"|"cancelled";buyIn:number;fee:number;maxPlayers:number;seats:Seat[];pot:number;street:"preflop"|"flop"|"turn"|"river"|"showdown";turn:number;currentBet:number;minRaise:number;communityCards:PokerCard[];dealerIndex:number;createdAtMs:number;updatedAtMs:number;turnStartedAtMs:number;result?:any};
 type PrivateState={deck:PokerCard[];holeCards:Record<string,PokerCard[]>};
 const FEE=50,SMALL_BLIND=10,BIG_BLIND=20;
@@ -131,7 +131,7 @@ export default async function handler(req:any,res:any){
   if(action==="create"){
    const buyIn=Number(body.buyIn),maxPlayers=Number(body.maxPlayers||6),visibility=body.visibility==="private"?"private":"public";
    if(!Number.isSafeInteger(buyIn)||buyIn<1000||buyIn>1000000||!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>9)return json(res,400,{error:"Choose a buy-in from 1,000 to 1,000,000 Ecoin and 2–9 seats."});
-   const id=randomUUID(),ref=tables.doc(id),key="poker:"+id+":entry:"+uid,table:Table={ownerId:uid,name:clean(body.name,40)||name+"'s table",visibility,status:"waiting",buyIn,fee:FEE,maxPlayers,seats:[{uid,name,stack:buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}],pot:0,street:"preflop",turn:0,currentBet:0,minRaise:BIG_BLIND,communityCards:[],dealerIndex:0,createdAtMs:now,updatedAtMs:now,turnStartedAtMs:now};
+   const id=randomUUID(),ref=tables.doc(id),entryKey=randomUUID(),key="poker:"+id+":entry:"+uid+":"+entryKey,table:Table={ownerId:uid,name:clean(body.name,40)||name+"'s table",visibility,status:"waiting",buyIn,fee:FEE,maxPlayers,seats:[{uid,name,entryKey,stack:buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}],pot:0,street:"preflop",turn:0,currentBet:0,minRaise:BIG_BLIND,communityCards:[],dealerIndex:0,createdAtMs:now,updatedAtMs:now,turnStartedAtMs:now};
    await db.runTransaction(async(tx:any)=>{await debitEntry(tx,db,uid,buyIn+FEE,id,key,"Poker buy-in and 50 Ecoin game fee");tx.create(ref,{...table,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});tx.create(privateTables.doc(id),{deck:[],holeCards:{},revealed:false,createdAt:FieldValue.serverTimestamp()});});
    return json(res,201,{table:publicTable(id,table,{deck:[],holeCards:{}},uid),message:"Poker table created. Invite friends or wait for players to join."});
   }
@@ -141,8 +141,8 @@ export default async function handler(req:any,res:any){
    let result:Table|null=null;
    await db.runTransaction(async(tx:any)=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table;
     if(t.status!=="waiting")throw new Error("This table has already started.");if(t.seats.some(s=>s.uid===uid))throw new Error("You are already seated.");if(t.seats.length>=t.maxPlayers)throw new Error("This table is full.");
-    const key="poker:"+id+":entry:"+uid;await debitEntry(tx,db,uid,t.buyIn+FEE,id,key,"Poker buy-in and 50 Ecoin game fee");
-    t.seats=[...t.seats,{uid,name,stack:t.buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}];t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});result=t;
+    const entryKey=randomUUID(),key="poker:"+id+":entry:"+uid+":"+entryKey;await debitEntry(tx,db,uid,t.buyIn+FEE,id,key,"Poker buy-in and 50 Ecoin game fee");
+    t.seats=[...t.seats,{uid,name,entryKey,stack:t.buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}];t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});result=t;
    });
    return json(res,200,{table:publicTable(id,result!,{deck:[],holeCards:{}},uid),message:"You joined the Poker table."});
   }
@@ -166,7 +166,7 @@ export default async function handler(req:any,res:any){
   }
   if(action==="leave"){
    await db.runTransaction(async(tx:any)=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table;if(t.status!=="waiting")throw new Error("You cannot leave a table after the hand has started.");const seat=t.seats.find(s=>s.uid===uid);if(!seat)throw new Error("You are not seated at this table.");
-    const walletRef=db.collection("wallets").doc(uid),key="poker:"+id+":leave:"+uid,ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
+    const walletRef=db.collection("wallets").doc(uid),entryKey=clean((seat as any).entryKey,100)||"legacy",key="poker:"+id+":leave:"+uid+":"+entryKey,ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
     const remaining=t.seats.filter(s=>s.uid!==uid),remainingHumans=remaining.filter(s=>!s.uid.startsWith("__POKER_BOT__")),orphanedBots=remainingHumans.length?[]:remaining.filter(s=>s.uid.startsWith("__POKER_BOT__")),houseRef=db.collection("jackMateHouse").doc("treasury");
     const [walletSnap,ledgerSnap,houseSnap]=await Promise.all([tx.get(walletRef),tx.get(ledgerRef),orphanedBots.length?tx.get(houseRef):Promise.resolve(null)]);
     const stamp=FieldValue.serverTimestamp();
