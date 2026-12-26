@@ -157,3 +157,45 @@ body{min-width:320px}
  .vy-messenger:not(.has-peer) .vy-chat-panel{display:flex;align-items:center;justify-content:center}
  .vy-messenger:not(.has-peer) .vy-chat-panel>.vy-hub-empty{width:100%;height:100%;border:0;background:transparent}
 }
+
+
+/* Screenshot-driven correction: remove inherited top offsets and prevent
+   flex/grid children from forcing inbox labels into vertical wrapping. */
+.vy-app{padding-top:0!important;margin-top:0!important}
+.vy-top{margin:0!important;top:0!important}
+.vy-top-inner{margin-top:0!important}
+.vy-top-tabs{margin-top:0!important}
+.vy-layout{margin-top:0!important}
+.vy-inbox-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:stretch!important;min-width:0!important}
+.vy-inbox-tabs button{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-width:0!important;width:100%!important;white-space:nowrap!important;overflow:hidden!important;overflow-wrap:normal!important;word-break:normal!important;writing-mode:horizontal-tb!important;text-orientation:mixed!important}
+.vy-inbox-tabs button span{display:inline-block!important;min-width:0!important;white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;writing-mode:horizontal-tb!important;line-height:1.2!important}
+.vy-inbox-tabs button svg{flex:0 0 18px!important}
+.vy-chat-panel>header{display:flex!important;align-items:center!important;gap:10px!important}
+.vy-chat-panel>header .vy-chat-person{display:flex!important;flex:1 1 auto!important;min-width:0!important;overflow:hidden!important}
+.vy-chat-panel>header .vy-chat-person>span{display:grid!important;flex:1 1 auto!important;min-width:0!important;gap:3px!important;overflow:hidden!important}
+.vy-chat-panel>header .vy-chat-person b,.vy-chat-panel>header .vy-chat-person small{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
+.vy-chat-panel>header .vy-chat-person b{font-size:14px!important;font-weight:800!important;line-height:1.25!important}
+.vy-chat-panel>header .vy-chat-person small{font-size:11px!important}
+.vy-chat-panel>header>button:not(.vy-chat-person){flex:0 0 40px!important}
+.vy-chat-info{width:100%;max-width:680px;margin:0 auto;padding:clamp(18px,4vw,32px)!important}
+.vy-chat-info h3{font-size:20px!important}
+.vy-chat-setting-row{width:100%;max-width:520px!important}
+@media(max-width:760px){
+ .vy-app{padding-top:0!important}
+ .vy-top{position:sticky!important;top:0!important}
+ .vy-top-inner{height:56px!important;min-height:56px!important}
+ .vy-top-tabs{margin:0!important}
+ .vy-layout{padding-top:10px!important}
+ .vy-inbox-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+ .vy-inbox-tabs button{min-height:42px!important;padding:6px 3px!important;font-size:12px!important}
+ .vy-inbox-tabs button span{font-size:12px!important}
+ .vy-messenger.has-peer .vy-chat-panel>header{display:flex!important;gap:7px!important}
+ .vy-messenger.has-peer .vy-chat-panel>header .vy-chat-person{gap:9px!important}
+ .vy-messenger.has-peer .vy-chat-panel>header .vy-chat-person>span{display:grid!important}
+ .vy-messenger.has-peer .vy-chat-panel>header .vy-chat-person b{font-size:13px!important}
+ .vy-chat-info{padding:22px 16px!important}
+}
+@media(min-width:761px){
+ .vy-app{padding-top:0!important}
+ .vy-layout{padding-top:16px!important}
+}
