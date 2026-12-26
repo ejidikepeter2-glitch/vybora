@@ -19,7 +19,7 @@ function publicTable(id:string,t:Table,p:PrivateState,uid:string){
  const finished=t.status==="finished";
  return {id,name:t.name,visibility:t.visibility,status:t.status,buyIn:t.buyIn,fee:t.fee,maxPlayers:t.maxPlayers,pot:t.pot,street:t.street,turn:t.turn,currentBet:t.currentBet,minRaise:t.minRaise,communityCards:t.communityCards,dealerIndex:t.dealerIndex,createdAtMs:t.createdAtMs,updatedAtMs:t.updatedAtMs,seats:t.seats.map((s,i)=>({uid:s.uid,name:s.name,stack:s.stack,committed:s.committed,totalCommitted:s.totalCommitted,folded:s.folded,allIn:s.allIn,isDealer:i===t.dealerIndex,holeCards:finished?(p.holeCards[s.uid]||[]):s.uid===uid?(p.holeCards[s.uid]||[]):[]})),isMyTurn:t.status==="playing"&&t.seats[t.turn]?.uid===uid,result:t.result||null};
 }
-async function debitEntry(tx:any,db:any,uid:string,amount:number,tableId:string,key:string,description:string){
+async function debitEntry(tx:any,db:any,uid:string,amount:number,key:string,description:string){
  const walletRef=db.collection("wallets").doc(uid),ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
  const [walletSnap,ledgerSnap]=await Promise.all([tx.get(walletRef),tx.get(ledgerRef)]);
  if(ledgerSnap.exists)throw new Error("This Poker entry has already been processed.");
@@ -80,7 +80,7 @@ export default async function handler(req:any,res:any){
    const buyIn=Number(body.buyIn),maxPlayers=Number(body.maxPlayers||6),visibility=body.visibility==="private"?"private":"public";
    if(!Number.isSafeInteger(buyIn)||buyIn<1000||buyIn>1000000||!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>9)return json(res,400,{error:"Choose a buy-in from 1,000 to 1,000,000 Ecoin and 2–9 seats."});
    const id=randomUUID(),ref=tables.doc(id),key="poker:"+id+":entry:"+uid,table:Table={ownerId:uid,name:clean(body.name,40)||name+"'s table",visibility,status:"waiting",buyIn,fee:FEE,maxPlayers,seats:[{uid,name,stack:buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}],pot:0,street:"preflop",turn:0,currentBet:0,minRaise:BIG_BLIND,communityCards:[],dealerIndex:0,createdAtMs:now,updatedAtMs:now};
-   await db.runTransaction(async(tx:any)=>{await debitEntry(tx,db,uid,buyIn+FEE,id,key,"Poker buy-in and 50 Ecoin game fee");tx.create(ref,{...table,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});tx.create(privateTables.doc(id),{deck:[],holeCards:{},revealed:false,createdAt:FieldValue.serverTimestamp()});});
+   await db.runTransaction(async(tx:any)=>{await debitEntry(tx,db,uid,buyIn+FEE,key,"Poker buy-in and 50 Ecoin game fee");tx.create(ref,{...table,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});tx.create(privateTables.doc(id),{deck:[],holeCards:{},revealed:false,createdAt:FieldValue.serverTimestamp()});});
    return json(res,201,{table:publicTable(id,table,{deck:[],holeCards:{}},uid),message:"Poker table created. Invite friends or wait for players to join."});
   }
   const id=clean(body.tableId,100);if(!id)return json(res,400,{error:"A Poker table ID is required."});
@@ -97,7 +97,7 @@ export default async function handler(req:any,res:any){
   if(action==="start"){
    let result:Table|null=null;
    await db.runTransaction(async(tx:any)=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table;if(t.ownerId!==uid)throw new Error("Only the table host can start the game.");if(t.status!=="waiting")throw new Error("This table has already started.");if(t.seats.length<2)throw new Error("At least two players are required.");
-    const pSnap=await tx.get(privateRef),p=(pSnap.data()||{deck:[],holeCards:{}}) as PrivateState,deck=shuffle(makeDeck()),holeCards:Record<string,PokerCard[]>={};
+    const deck=shuffle(makeDeck()),holeCards:Record<string,PokerCard[]>={};
     for(let card=0;card<2;card++)for(const seat of t.seats)(holeCards[seat.uid]??=[]).push(deck.shift()!);
     const n=t.seats.length,small=t.seats.length===2?t.dealerIndex:(t.dealerIndex+1)%n,big=(small+1)%n;
     t.seats=t.seats.map((s,i)=>({...s,committed:i===small?SMALL_BLIND:i===big?BIG_BLIND:0,totalCommitted:i===small?SMALL_BLIND:i===big?BIG_BLIND:0,stack:s.stack-(i===small?SMALL_BLIND:i===big?BIG_BLIND:0),allIn:false,acted:false}));
@@ -107,11 +107,9 @@ export default async function handler(req:any,res:any){
    const p=(await privateRef.get()).data() as PrivateState;return json(res,200,{table:publicTable(id,result!,p,uid),message:"Cards are dealt. The Texas Hold'em hand has started."});
   }
   if(action==="leave"){
-   let response:Table|null=null;
    await db.runTransaction(async(tx:any)=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table;if(t.status!=="waiting")throw new Error("You cannot leave a table after the hand has started.");const seat=t.seats.find(s=>s.uid===uid);if(!seat)throw new Error("You are not seated at this table.");
     const walletRef=db.collection("wallets").doc(uid),key="poker:"+id+":leave:"+uid,ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key)),[walletSnap,ledgerSnap]=await Promise.all([tx.get(walletRef),tx.get(ledgerRef)]);if(!ledgerSnap.exists){const balance=Number(walletSnap.data()?.ecoinBalance||0),amount=t.buyIn+FEE,stamp=FieldValue.serverTimestamp();if(walletSnap.exists)tx.update(walletRef,{ecoinBalance:balance+amount,updatedAt:stamp});else tx.create(walletRef,{userId:uid,ecoinBalance:amount,egoldBalance:0,createdAt:stamp,updatedAt:stamp});tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount,balanceAfter:balance+amount,feature:"poker",type:"refund",description:"Poker waiting-table cancellation refund",referenceId:id,idempotencyKey:key,createdAt:stamp});}
-    t.seats=t.seats.filter(s=>s.uid!==uid);t.updatedAtMs=Date.now();if(!t.seats.length)t.status="cancelled";tx.update(ref,{seats:t.seats,status:t.status,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});response=t;
-   });
+    t.seats=t.seats.filter(s=>s.uid!==uid);t.updatedAtMs=Date.now();if(!t.seats.length)t.status="cancelled";tx.update(ref,{seats:t.seats,status:t.status,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});});
    return json(res,200,{ok:true,message:"You left the waiting table and your buy-in and fee were refunded."});
   }
   if(action==="act"){
