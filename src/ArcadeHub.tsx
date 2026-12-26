@@ -53,7 +53,7 @@ export default function ArcadeHub({user,onMemoryMatch,onTicTacToe,friends=[]}:{u
    <div className="vy-arcade-rules-strip"><ShieldCheck/><div><b>Protected Ecoin gameplay</b><span>Entries, cards, countdowns and payouts are controlled by the server. Each entry is recorded once in the wallet ledger.</span></div></div>
   </>:<>
    <button className="vy-arcade-back" onClick={back}><ArrowLeft size={16}/> All games</button>
-   {game==="cricket"?<CricketGame user={user} onBack={back}/>:game==="jack"?<>
+   {game==="cricket"?<CricketGame user={user} friends={friends} onBack={back}/>:game==="jack"?<>
     <div className="vy-arcade-detail-heading"><div><span className="vy-arcade-game-tag">JACK N MATE · LIVE ROUND</span><h2>One round. Up to two cards each.</h2><p>Everyone joins the same round at the creator's stake. The server closes it after exactly two minutes.</p></div><div className="vy-arcade-large-card">A<span>♠</span></div></div>
     <div className="vy-arcade-stats-grid"><div><small>Entry range</small><b>50 – 50,000</b><span>Ecoin per card</span></div><div><small>Round length</small><b>02:00</b><span>Shared countdown</span></div><div><small>Card picks</small><b>1 or 2</b><span>Second card optional</span></div><div><small>Platform fee</small><b>0 Ecoin</b><span>No platform fee</span></div></div>
     {round&&<div className="vy-arcade-panel"><div className="vy-arcade-panel-head"><div><span>{isOpen?"LIVE ROUND":"LAST ROUND RESULT"}</span><h3>{isOpen?"Round in progress":"Round settled"}</h3></div><span className="vy-arcade-status">{isOpen?"LIVE":"FINISHED"}</span></div>
