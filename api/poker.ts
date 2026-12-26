@@ -1,0 +1,146 @@
+import {createHash,randomInt,randomUUID} from "node:crypto";
+import {adminServices,FieldValue} from "../server/otp.js";
+import {applyPokerAction,resolvePokerShowdown,type PokerCard,type PokerAction,type PokerBettingState} from "../server/game-engines.ts";
+
+type Seat={uid:string;name:string;stack:number;committed:number;totalCommitted:number;folded:boolean;allIn:boolean;acted:boolean};
+type Table={ownerId:string;name:string;visibility:"public"|"private";status:"waiting"|"playing"|"finished"|"cancelled";buyIn:number;fee:number;maxPlayers:number;seats:Seat[];pot:number;street:"preflop"|"flop"|"turn"|"river"|"showdown";turn:number;currentBet:number;minRaise:number;communityCards:PokerCard[];dealerIndex:number;createdAtMs:number;updatedAtMs:number;result?:any};
+type PrivateState={deck:PokerCard[];holeCards:Record<string,PokerCard[]>};
+const FEE=50,SMALL_BLIND=10,BIG_BLIND=20;
+const clean=(v:unknown,n=100)=>typeof v==="string"?v.trim().slice(0,n):"";
+const ledgerId=(uid:string,key:string)=>createHash("sha256").update(uid+":"+key).digest("hex");
+const json=(res:any,status:number,data:unknown)=>res.status(status).json(data);
+function makeDeck():PokerCard[]{return ["S","H","D","C"].flatMap(suit=>Array.from({length:13},(_,i)=>({rank:i+2,suit:suit as PokerCard["suit"]})));}
+function shuffle<T>(items:T[]):T[]{const a=[...items];for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function nextSeat(seats:Seat[],from:number,canAct=true):number{
+ for(let step=1;step<=seats.length;step++){const i=(from+step)%seats.length,s=seats[i];if(!s.folded&&(!canAct||(!s.allIn&&s.stack>0)))return i;}
+ return -1;
+}
+function publicTable(id:string,t:Table,p:PrivateState,uid:string){
+ const finished=t.status==="finished";
+ return {id,name:t.name,visibility:t.visibility,status:t.status,buyIn:t.buyIn,fee:t.fee,maxPlayers:t.maxPlayers,pot:t.pot,street:t.street,turn:t.turn,currentBet:t.currentBet,minRaise:t.minRaise,communityCards:t.communityCards,dealerIndex:t.dealerIndex,createdAtMs:t.createdAtMs,updatedAtMs:t.updatedAtMs,seats:t.seats.map((s,i)=>({uid:s.uid,name:s.name,stack:s.stack,committed:s.committed,totalCommitted:s.totalCommitted,folded:s.folded,allIn:s.allIn,isDealer:i===t.dealerIndex,holeCards:finished?(p.holeCards[s.uid]||[]):s.uid===uid?(p.holeCards[s.uid]||[]):[]})),isMyTurn:t.status==="playing"&&t.seats[t.turn]?.uid===uid,result:t.result||null};
+}
+async function debitEntry(tx:any,db:any,uid:string,amount:number,tableId:string,key:string,description:string){
+ const walletRef=db.collection("wallets").doc(uid),ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key));
+ const [walletSnap,ledgerSnap]=await Promise.all([tx.get(walletRef),tx.get(ledgerRef)]);
+ if(ledgerSnap.exists)throw new Error("This Poker entry has already been processed.");
+ const wallet=walletSnap.data()||{},balance=Number(wallet.ecoinBalance||0);
+ if(!Number.isSafeInteger(balance)||balance<amount)throw new Error("Insufficient Ecoin. You need "+amount+" Ecoin including the 50 Ecoin game fee.");
+ const next=balance-amount,stamp=FieldValue.serverTimestamp();
+ if(walletSnap.exists)tx.update(walletRef,{ecoinBalance:next,updatedAt:stamp});else tx.create(walletRef,{userId:uid,ecoinBalance:next,egoldBalance:0,createdAt:stamp,updatedAt:stamp});
+ tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount:-amount,balanceAfter:next,feature:"poker",type:"reserve",description,referenceId:tableId,idempotencyKey:key,createdAt:stamp});
+}
+async function creditPlayers(tx:any,db:any,tableId:string,t:Table,privateState:PrivateState,payouts:Record<string,number>,result:any){
+ const credits=t.seats.map(s=>({uid:s.uid,amount:s.stack+Number(payouts[s.uid]||0)})).filter(x=>x.amount>0);
+ const refs=credits.map(x=>({wallet:db.collection("wallets").doc(x.uid),ledger:db.collection("walletTransactions").doc(ledgerId(x.uid,"poker:"+tableId+":settlement"))}));
+ const snaps=await Promise.all(refs.flatMap(x=>[tx.get(x.wallet),tx.get(x.ledger)]));
+ const stamp=FieldValue.serverTimestamp();
+ for(let i=0;i<credits.length;i++){
+  const c=credits[i],walletSnap=snaps[i*2],ledgerSnap=snaps[i*2+1];if(ledgerSnap.exists)continue;
+  const balance=Number(walletSnap.data()?.ecoinBalance||0),next=balance+c.amount;
+  if(!Number.isSafeInteger(balance)||!Number.isSafeInteger(next))throw new Error("A Poker wallet balance is invalid.");
+  if(walletSnap.exists)tx.update(refs[i].wallet,{ecoinBalance:next,updatedAt:stamp});else tx.create(refs[i].wallet,{userId:c.uid,ecoinBalance:next,egoldBalance:0,createdAt:stamp,updatedAt:stamp});
+  tx.create(refs[i].ledger,{userId:c.uid,currency:"ecoin",amount:c.amount,balanceAfter:next,feature:"poker",type:"settlement",description:"Poker table settlement",referenceId:tableId,idempotencyKey:"poker:"+tableId+":settlement",createdAt:stamp});
+ }
+ t.status="finished";t.street="showdown";t.result={...result,payouts,finishedAtMs:Date.now()};
+ tx.update(db.collection("pokerTables").doc(tableId),{status:"finished",street:"showdown",seats:t.seats,pot:t.pot,result:t.result,updatedAtMs:Date.now(),updatedAt:stamp});
+ tx.set(db.collection("pokerPrivate").doc(tableId),{...privateState,revealed:true,updatedAt:stamp},{merge:true});
+}
+function revealNext(t:Table,p:PrivateState):boolean{
+ const burn=()=>{p.deck.shift();};
+ const deal=()=>p.deck.shift();
+ if(t.street==="preflop"){burn();const a=deal(),b=deal(),c=deal();if(!a||!b||!c)throw new Error("The deck ran out.");t.communityCards.push(a,b,c);t.street="flop";}
+ else if(t.street==="flop"){burn();const c=deal();if(!c)throw new Error("The deck ran out.");t.communityCards.push(c);t.street="turn";}
+ else if(t.street==="turn"){burn();const c=deal();if(!c)throw new Error("The deck ran out.");t.communityCards.push(c);t.street="river";}
+ else return false;
+ t.seats=t.seats.map(s=>({...s,committed:0,acted:s.folded||s.allIn}));
+ t.currentBet=0;t.minRaise=BIG_BLIND;
+ return true;
+}
+function runOut(t:Table,p:PrivateState){
+ while(t.communityCards.length<5){const burn=p.deck.shift(),card=p.deck.shift();if(!burn||!card)throw new Error("The deck ran out.");t.communityCards.push(card);}
+ t.street="showdown";
+}
+function buildBettingState(t:Table):PokerBettingState{return{seats:t.seats,turn:t.turn,currentBet:t.currentBet,minRaise:t.minRaise,pot:t.pot,street:t.street};}
+export default async function handler(req:any,res:any){
+ try{
+  const header=String(req.headers.authorization||""),token=header.startsWith("Bearer ")?header.slice(7):"";
+  if(!token)return json(res,401,{error:"Sign in to play Poker."});
+  const {auth,db}=adminServices(),decoded=await auth.verifyIdToken(token),uid=decoded.uid,name=clean(req.headers["x-player-name"],80)||clean(decoded.name,80)||"VYBORA player";
+  const tables=db.collection("pokerTables"),privateTables=db.collection("pokerPrivate");
+  if(req.method==="GET"){
+   const id=clean(req.query?.tableId,100);
+   if(!id){const list=await tables.where("status","==","waiting").limit(40).get();return json(res,200,{tables:list.docs.map((d:any)=>{const t=d.data() as Table;return{id:d.id,name:t.name,visibility:t.visibility,buyIn:t.buyIn,fee:t.fee,seats:t.seats.length,maxPlayers:t.maxPlayers,createdAtMs:t.createdAtMs};}).filter((t:any)=>t.visibility==="public")});}
+   const snap=await tables.doc(id).get();if(!snap.exists)return json(res,404,{error:"Poker table not found."});const t=snap.data() as Table;
+   if(!t.seats.some(s=>s.uid===uid))return json(res,403,{error:"You are not seated at this table."});
+   const pSnap=await privateTables.doc(id).get();return json(res,200,{table:publicTable(id,t,(pSnap.data()||{deck:[],holeCards:{}}) as PrivateState,uid)});
+  }
+  if(req.method!=="POST")return json(res,405,{error:"Method not allowed."});
+  const body=req.body&&typeof req.body==="object"?req.body:{},action=clean(body.action,24),now=Date.now();
+  if(action==="create"){
+   const buyIn=Number(body.buyIn),maxPlayers=Number(body.maxPlayers||6),visibility=body.visibility==="private"?"private":"public";
+   if(!Number.isSafeInteger(buyIn)||buyIn<1000||buyIn>1000000||!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>9)return json(res,400,{error:"Choose a buy-in from 1,000 to 1,000,000 Ecoin and 2–9 seats."});
+   const id=randomUUID(),ref=tables.doc(id),key="poker:"+id+":entry:"+uid,table:Table={ownerId:uid,name:clean(body.name,40)||name+"'s table",visibility,status:"waiting",buyIn,fee:FEE,maxPlayers,seats:[{uid,name,stack:buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}],pot:0,street:"preflop",turn:0,currentBet:0,minRaise:BIG_BLIND,communityCards:[],dealerIndex:0,createdAtMs:now,updatedAtMs:now};
+   await db.runTransaction(async(tx:any)=>{await debitEntry(tx,db,uid,buyIn+FEE,id,key,"Poker buy-in and 50 Ecoin game fee");tx.create(ref,{...table,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});tx.create(privateTables.doc(id),{deck:[],holeCards:{},revealed:false,createdAt:FieldValue.serverTimestamp()});});
+   return json(res,201,{table:publicTable(id,table,{deck:[],holeCards:{}},uid),message:"Poker table created. Invite friends or wait for players to join."});
+  }
+  const id=clean(body.tableId,100);if(!id)return json(res,400,{error:"A Poker table ID is required."});
+  const ref=tables.doc(id),privateRef=privateTables.doc(id);
+  if(action==="join"){
+   let result:Table|null=null;
+   await db.runTransaction(async(tx:any)=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table;
+    if(t.status!=="waiting")throw new Error("This table has already started.");if(t.seats.some(s=>s.uid===uid))throw new Error("You are already seated.");if(t.seats.length>=t.maxPlayers)throw new Error("This table is full.");
+    const key="poker:"+id+":entry:"+uid;await debitEntry(tx,db,uid,t.buyIn+FEE,id,key,"Poker buy-in and 50 Ecoin game fee");
+    t.seats=[...t.seats,{uid,name,stack:t.buyIn,committed:0,totalCommitted:0,folded:false,allIn:false,acted:false}];t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});result=t;
+   });
+   return json(res,200,{table:publicTable(id,result!,{deck:[],holeCards:{}},uid),message:"You joined the Poker table."});
+  }
+  if(action==="start"){
+   let result:Table|null=null;
+   await db.runTransaction(async(tx:any)=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table;if(t.ownerId!==uid)throw new Error("Only the table host can start the game.");if(t.status!=="waiting")throw new Error("This table has already started.");if(t.seats.length<2)throw new Error("At least two players are required.");
+    const pSnap=await tx.get(privateRef),p=(pSnap.data()||{deck:[],holeCards:{}}) as PrivateState,deck=shuffle(makeDeck()),holeCards:Record<string,PokerCard[]>={};
+    for(let card=0;card<2;card++)for(const seat of t.seats)(holeCards[seat.uid]??=[]).push(deck.shift()!);
+    const n=t.seats.length,small=t.seats.length===2?t.dealerIndex:(t.dealerIndex+1)%n,big=(small+1)%n;
+    t.seats=t.seats.map((s,i)=>({...s,committed:i===small?SMALL_BLIND:i===big?BIG_BLIND:0,totalCommitted:i===small?SMALL_BLIND:i===big?BIG_BLIND:0,stack:s.stack-(i===small?SMALL_BLIND:i===big?BIG_BLIND:0),allIn:false,acted:false}));
+    t.pot=SMALL_BLIND+BIG_BLIND;t.currentBet=BIG_BLIND;t.street="preflop";t.status="playing";t.turn=nextSeat(t.seats,big,false);t.updatedAtMs=Date.now();
+    tx.update(ref,{...t,updatedAt:FieldValue.serverTimestamp()});tx.set(privateRef,{deck,holeCards,revealed:false,updatedAt:FieldValue.serverTimestamp()},{merge:true});result=t;
+   });
+   const p=(await privateRef.get()).data() as PrivateState;return json(res,200,{table:publicTable(id,result!,p,uid),message:"Cards are dealt. The Texas Hold'em hand has started."});
+  }
+  if(action==="leave"){
+   let response:Table|null=null;
+   await db.runTransaction(async(tx:any)=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table;if(t.status!=="waiting")throw new Error("You cannot leave a table after the hand has started.");const seat=t.seats.find(s=>s.uid===uid);if(!seat)throw new Error("You are not seated at this table.");
+    const walletRef=db.collection("wallets").doc(uid),key="poker:"+id+":leave:"+uid,ledgerRef=db.collection("walletTransactions").doc(ledgerId(uid,key)),[walletSnap,ledgerSnap]=await Promise.all([tx.get(walletRef),tx.get(ledgerRef)]);if(!ledgerSnap.exists){const balance=Number(walletSnap.data()?.ecoinBalance||0),amount=t.buyIn+FEE,stamp=FieldValue.serverTimestamp();if(walletSnap.exists)tx.update(walletRef,{ecoinBalance:balance+amount,updatedAt:stamp});else tx.create(walletRef,{userId:uid,ecoinBalance:amount,egoldBalance:0,createdAt:stamp,updatedAt:stamp});tx.create(ledgerRef,{userId:uid,currency:"ecoin",amount,balanceAfter:balance+amount,feature:"poker",type:"refund",description:"Poker waiting-table cancellation refund",referenceId:id,idempotencyKey:key,createdAt:stamp});}
+    t.seats=t.seats.filter(s=>s.uid!==uid);t.updatedAtMs=Date.now();if(!t.seats.length)t.status="cancelled";tx.update(ref,{seats:t.seats,status:t.status,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});response=t;
+   });
+   return json(res,200,{ok:true,message:"You left the waiting table and your buy-in and fee were refunded."});
+  }
+  if(action==="act"){
+   const pokerAction=clean(body.pokerAction,16) as PokerAction,amount=Number(body.amount||0);let result:Table|null=null,privateResult:PrivateState={deck:[],holeCards:{}};
+   await db.runTransaction(async(tx:any)=>{
+    const [snap,pSnap]=await Promise.all([tx.get(ref),tx.get(privateRef)]);if(!snap.exists)throw new Error("Poker table not found.");const t=snap.data() as Table,p=(pSnap.data()||{deck:[],holeCards:{}}) as PrivateState;
+    if(t.status!=="playing")throw new Error("This hand is not active.");if(!t.seats.some(s=>s.uid===uid))throw new Error("You are not seated at this table.");
+    const applied=applyPokerAction(buildBettingState(t),uid,pokerAction,amount);t.seats=applied.state.seats as Seat[];t.pot=applied.state.pot;t.currentBet=applied.state.currentBet;t.minRaise=applied.state.minRaise;t.turn=applied.state.turn;t.street=applied.state.street;
+    const live=t.seats.filter(s=>!s.folded);
+    if(live.length===1){const payouts:Record<string,number>={[live[0].uid]:t.pot};await creditPlayers(tx,db,id,t,p,payouts,{winner:live[0].uid,winningHand:null,pots:[{amount:t.pot,winners:[live[0].uid]}]});}
+    else if(applied.roundComplete){
+     if(t.street==="river"){t.street="showdown";const showdown=resolvePokerShowdown(t.seats.map(s=>({...s,holeCards:p.holeCards[s.uid]||[]})),t.communityCards);await creditPlayers(tx,db,id,t,p,showdown.payouts,{winnerIds:Object.keys(showdown.payouts),pots:showdown.pots,hands:showdown.hands});}
+     else{
+      revealNext(t,p);
+      const actionable=t.seats.some(s=>!s.folded&&!s.allIn&&s.stack>0);
+      if(!actionable){runOut(t,p);const showdown=resolvePokerShowdown(t.seats.map(s=>({...s,holeCards:p.holeCards[s.uid]||[]})),t.communityCards);await creditPlayers(tx,db,id,t,p,showdown.payouts,{winnerIds:Object.keys(showdown.payouts),pots:showdown.pots,hands:showdown.hands});}
+      else{t.turn=nextSeat(t.seats,t.dealerIndex);if(t.turn<0)throw new Error("No active player can act.");}
+     }
+    }
+    if(t.status==="playing"){t.updatedAtMs=Date.now();tx.update(ref,{seats:t.seats,pot:t.pot,street:t.street,turn:t.turn,currentBet:t.currentBet,minRaise:t.minRaise,communityCards:t.communityCards,status:t.status,updatedAtMs:t.updatedAtMs,updatedAt:FieldValue.serverTimestamp()});tx.set(privateRef,p,{merge:true});}
+    result=t;privateResult=p;
+   });
+   return json(res,200,{table:publicTable(id,result!,privateResult,uid),message:result!.status==="finished"?"The Poker hand is settled and Ecoin payouts have been credited.":"Action accepted."});
+  }
+  return json(res,400,{error:"Unknown Poker action."});
+ }catch(error:any){
+  const message=String(error?.message||"Unable to process this Poker action.");
+  const status=/not found/i.test(message)?404:/Insufficient|already seated|already started|table is full|at least two|Only the table host|cannot leave|not seated|not active|not your turn|no bet|minimum raise|exceeds|Duplicate|requires|not allowed|Invalid|cannot check/i.test(message)?409:500;
+  if(status===500)console.error("poker error",error);
+  return json(res,status,{error:message});
+ }
+}
