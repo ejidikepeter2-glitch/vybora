@@ -86,7 +86,8 @@ test("Poker bet, call and fold update pot and round state", () => {
   assert.equal(third.state.street,"preflop");
 });
 
-test("Poker rejects undersized raises and prevents spending beyond stack", () => {
+test("Poker rejects undersized opening bets, raises and spending beyond stack", () => {
+  assert.throws(()=>applyPokerAction(bettingState(),"p1","bet",10),/minimum bet/);
   let state=applyPokerAction(bettingState(),"p1","bet",100).state;
   assert.throws(()=>applyPokerAction(state,"p2","raise",125),/minimum raise/);
   assert.throws(()=>applyPokerAction(state,"p2","raise",1200),/exceeds/);
