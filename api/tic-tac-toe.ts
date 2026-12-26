@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from "node:crypto";
 import {adminServices,FieldValue} from "../server/otp.js";
-import {applyTicMove,chooseTicAiMove,ticOutcome,type TicBoard,type TicMark,type TicDifficulty} from "../server/game-engines.ts";
+import {applyTicMove,chooseTicAiMove,ticOutcome,isValidTicTacToeStake,settleTicTacToeStake,type TicBoard,type TicMark,type TicDifficulty} from "../server/game-engines.ts";
 
 const clean=(value:unknown,max=120)=>typeof value==="string"?value.trim().slice(0,max):"";
 const ledgerId=(uid:string,key:string)=>createHash("sha256").update(uid+":"+key).digest("hex");
@@ -20,9 +20,7 @@ async function settleStake(tx:any,db:any,matchId:string,game:any,winningUid:stri
  const stake=Number(game.stake||0);if(!stake)return{pot:0,payouts:{}};
  const players=[game.players.X,game.players.O].filter((id:string|null)=>!!id&&id!=="__VYBORA_AI__");
  if(players.length!==2)throw new Error("A staked match requires two human players.");
- const pot=stake*2,payouts:Record<string,number>={};
- if(draw){for(const id of players)payouts[id]=stake;}
- else if(winningUid)payouts[winningUid]=pot;
+ const {pot,payouts}=settleTicTacToeStake(stake,players,winningUid,draw);
  const changes=Object.entries(payouts).filter(([,amount])=>Number(amount)>0).map(([uid,amount])=>({uid,amount:Number(amount)}));
  const refs=changes.map(c=>({wallet:db.collection("wallets").doc(c.uid),ledger:db.collection("walletTransactions").doc(ledgerId(c.uid,"tic-tac-toe:"+matchId+":settlement"))}));
  const snaps=await Promise.all(refs.flatMap(r=>[tx.get(r.wallet),tx.get(r.ledger)]));
@@ -62,14 +60,14 @@ export default async function handler(req:any,res:any){
    const visibility=action==="ai_create"?"ai":body.visibility==="public"?"public":"private";
    const difficulty=(["easy","medium","hard"].includes(body.difficulty)?body.difficulty:"medium") as TicDifficulty;
    const stake=visibility==="ai"?0:Number(body.stake),id=randomUUID(),ref=matches.doc(id),inviteCode=visibility==="private"?id.slice(0,8).toUpperCase():null;
-   if(!Number.isSafeInteger(stake)||stake<0||stake>50000||(visibility!=="ai"&&stake<50))return json(res,400,{error:"Choose a stake from 50 to 50,000 Ecoin per player."});
+   if(!(visibility==="ai"?stake===0:isValidTicTacToeStake(stake)))return json(res,400,{error:"Choose a stake from 50 to 50,000 Ecoin per player."});
    const data={visibility,status:visibility==="ai"?"playing":"waiting",board:Array(9).fill(null),turn:"X",players:{X:uid,O:visibility==="ai"?"__VYBORA_AI__":null},playerIds:visibility==="ai"?[uid]:[uid],playerNames:{[uid]:name},difficulty:visibility==="ai"?difficulty:null,inviteCode,stake,pot:visibility==="ai"?0:stake,createdAtMs:now,updatedAtMs:now,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()};
    await db.runTransaction(async(tx:any)=>{await reserveStake(tx,db,uid,stake,id);tx.create(ref,data);});
    return json(res,201,{match:publicMatch(id,data,uid),message:visibility==="ai"?"AI match created. You play first.":visibility==="private"?"Private match created. Share the invite code with your friend.":"Public match created. Waiting for another player."});
   }
   if(action==="matchmake"){
    const stake=Number(body.stake),queueRef=queue.doc(uid),newId=randomUUID(),newRef=matches.doc(newId);
-   if(!Number.isSafeInteger(stake)||stake<50||stake>50000)return json(res,400,{error:"Choose a stake from 50 to 50,000 Ecoin per player."});
+   if(!isValidTicTacToeStake(stake))return json(res,400,{error:"Choose a stake from 50 to 50,000 Ecoin per player."});
    const result=await db.runTransaction(async(tx:any)=>{
     const [queueSnap,waiting]=await Promise.all([tx.get(queueRef),tx.get(matches.where("status","==","waiting").limit(50))]);
     if(queueSnap.exists){const queuedId=String(queueSnap.data()?.matchId||"");const queued=queuedId?await tx.get(matches.doc(queuedId)):null;if(queued?.exists&&queued.data()?.status==="waiting"&&queued.data()?.players?.X===uid){if(Number(queued.data()?.stake||0)===stake)return{id:queuedId,data:queued.data(),created:false};throw new Error("You already have a waiting match at a different stake. Leave that match first; its Ecoin stake will be refunded.");}}
