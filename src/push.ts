@@ -13,7 +13,7 @@ export async function enableVyboraPush(user:User){
  const token=await getToken(messaging,{vapidKey:import.meta.env.VITE_FIREBASE_VAPID_KEY,serviceWorkerRegistration:registration});
  if(!token)throw new Error("Firebase did not return a device notification token.");
  const idToken=await user.getIdToken();
- const response=await fetch("/api/push-register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+idToken},body:JSON.stringify({token})});
+ const response=await fetch("/api/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+idToken},body:JSON.stringify({action:"register",token})});
  const result=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(result.error||"Could not register this device.");
  onMessage(messaging,payload=>{
@@ -27,6 +27,6 @@ export async function sendVyboraPush(notificationId:string,user:User){
  try{
   if(!auth?.currentUser)return;
   const token=await user.getIdToken();
-  await fetch("/api/push-send",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({notificationId})});
+  await fetch("/api/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({action:"send",notificationId})});
  }catch(error){console.warn("VYBORA push notification was not sent.",error);}
 }
