@@ -2002,3 +2002,10 @@ html[data-theme=dark] .vy-wallet-page-head h2,html[data-theme=dark] .vy-wallet-f
 .vy-ttt-stake-panel label{display:grid;gap:5px;font-size:10px;font-weight:800}.vy-ttt-stake-panel label input{width:100%;min-width:0;padding:10px;border:1px solid var(--border,#dbe2ed);border-radius:9px;background:var(--surface,#fff);color:inherit}
 .vy-ttt-stake-panel>strong{grid-column:1/-1;color:#5274b5;font-size:11px}
 @media(max-width:480px){.vy-ttt-stake-panel{grid-template-columns:1fr 120px}.vy-ttt-stake-panel>strong{grid-column:1/-1}}
+
+.vy-arcade-bot-controls{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;align-items:center;gap:10px;padding:13px;border:1px solid var(--border,#dfe5ef);border-radius:13px;background:var(--surface,#fff)}
+.vy-arcade-bot-controls>div{display:grid;gap:4px}.vy-arcade-bot-controls b{font-size:12px}.vy-arcade-bot-controls small{font-size:10px;color:var(--text-secondary,#64748b);line-height:1.4}
+.vy-arcade-bot-controls select{min-width:0;padding:9px;border:1px solid var(--border,#dbe2ed);border-radius:9px;background:var(--surface,#fff);color:inherit}
+.vy-arcade-bot-controls button{padding:10px 12px;border:0;border-radius:9px;background:#315fc2;color:white;font-size:11px;font-weight:800}
+.vy-arcade-house-panel p{font-size:12px;color:var(--text-secondary,#64748b)}.vy-arcade-house-panel>b{display:block;margin:10px 0;font-size:14px}
+@media(max-width:520px){.vy-arcade-bot-controls{grid-template-columns:1fr 90px}.vy-arcade-bot-controls button{grid-column:1/-1}}
