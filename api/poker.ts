@@ -87,10 +87,26 @@ async function advanceAction(tx:any,db:any,id:string,t:Table,p:PrivateState,uid:
  t.turnStartedAtMs=Date.now();
 }
 function botAction(t:Table,p:PrivateState,seat:Seat):{action:PokerAction;amount?:number}{
- const owed=Math.max(0,t.currentBet-seat.committed);
- if(!owed)return{action:"check"};
- const hole=p.holeCards[seat.uid]||[],pair=hole.length===2&&hole[0].rank===hole[1].rank,high=hole.length===2&&Math.max(hole[0].rank,hole[1].rank)>=12;
- return owed<=Math.min(seat.stack,BIG_BLIND*4)&&(pair||high)?{action:"call"}:{action:"fold"};
+ const owed=Math.max(0,t.currentBet-seat.committed),hole=p.holeCards[seat.uid]||[],board=t.communityCards||[];
+ if(hole.length!==2)return owed?{action:"fold"}:{action:"check"};
+ const [a,b]=hole,high=Math.max(a.rank,b.rank),low=Math.min(a.rank,b.rank),pocket=a.rank===b.rank,suited=a.suit===b.suit,connected=high-low<=2;
+ const boardRanks=board.map(c=>c.rank),topBoard=boardRanks.length?Math.max(...boardRanks):0,pairedBoard=boardRanks.includes(a.rank)||boardRanks.includes(b.rank);
+ const boardFlushDraw=suited&&board.filter(c=>c.suit===a.suit).length>=2,boardStraightDraw=connected&&boardRanks.some(r=>Math.abs(r-high)<=2||Math.abs(r-low)<=2);
+ let strength=high/2;
+ if(pocket)strength=8+high/4;
+ if(pairedBoard)strength=Math.max(strength,6.5+high/5);
+ if(high>=topBoard&&high>=12)strength+=1.5;
+ if(suited)strength+=.8;if(connected)strength+=.6;
+ if(boardFlushDraw)strength+=1.2;if(boardStraightDraw)strength+=.8;
+ if(t.street==="preflop"&&pocket)strength+=1.5;
+ const potOdds=owed/Math.max(1,t.pot+owed),affordable=owed<=seat.stack;
+ const confidence=Math.min(.92,Math.max(.04,(strength-3)/12));
+ if(!owed){
+  if(strength>=9&&seat.stack>=BIG_BLIND*2&&randomInt(100)<28)return{action:"bet",amount:Math.min(seat.stack,Math.max(BIG_BLIND,Math.floor(Math.max(t.pot,BIG_BLIND)*.35)))};
+  return{action:"check"};
+ }
+ const bluffChance=potOdds<.12?randomInt(100)<9:false;
+ return affordable&&(confidence>potOdds+.08||bluffChance)?{action:"call"}:{action:"fold"};
 }
 export default async function handler(req:any,res:any){
  try{
