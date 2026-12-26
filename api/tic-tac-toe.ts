@@ -129,6 +129,7 @@ export default async function handler(req:any,res:any){
   if(action==="rematch"){
    const id=clean(body.matchId,80),snap=await matches.doc(id).get();if(!snap.exists)return json(res,404,{error:"Previous match not found."});const old=snap.data()||{};
    if(old.status!=="finished"||![old.players?.X,old.players?.O].includes(uid))return json(res,409,{error:"Only players in a finished match can request a rematch."});
+   if(Number(old.stake||0)>0)return json(res,409,{error:"Staked matches cannot be rematched automatically. Both players must create and accept a new staked match."});
    const opponent=old.players?.X===uid?old.players?.O:old.players?.X;if(!opponent||opponent==="__VYBORA_AI__")return json(res,409,{error:"Start a new AI match to play again."});
    const newId=randomUUID(),players={X:old.players?.X,O:old.players?.O},data={visibility:old.visibility,status:"playing",board:Array(9).fill(null),turn:"X",players,playerIds:[players.X,players.O],playerNames:old.playerNames||{},difficulty:null,inviteCode:null,createdAtMs:now,updatedAtMs:now,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()};
    await matches.doc(newId).create(data);return json(res,201,{match:publicMatch(newId,data,uid),message:"Rematch started."});
