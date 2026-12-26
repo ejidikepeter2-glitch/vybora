@@ -1946,3 +1946,35 @@ html[data-theme=dark] .vy-wallet-page-head h2,html[data-theme=dark] .vy-wallet-f
 .vy-currency-coin-md{--coin-size:27px;font-size:14px}
 .vy-currency-coin-lg{--coin-size:42px;font-size:21px}
 .vy-currency-coin-xl{--coin-size:54px;font-size:27px}
+
+
+/* Tic Tac Toe arcade */
+.vy-arcade-game-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.vy-arcade-tictactoe .vy-arcade-art{background:radial-gradient(circle at 50% 50%,#314c79,#111b32 72%)}
+.vy-arcade-ttt-art{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,58px);gap:7px;transform:rotate(-8deg)}
+.vy-arcade-ttt-art span{width:58px;height:58px;display:grid;place-items:center;border:1px solid #ffffff38;border-radius:14px;background:#ffffff12;color:#8dc6ff;font-size:32px;font-weight:900}
+.vy-arcade-ttt-art span:nth-child(even){color:#ff9bb4}
+.vy-ttt{max-width:920px;margin:0 auto;padding:4px 0 28px;color:var(--text-primary,#172033)}
+.vy-ttt-head{display:flex;align-items:center;gap:14px;padding:20px 0 24px}
+.vy-ttt-head>button{width:42px;height:42px;border:1px solid var(--border,#e2e8f0);border-radius:13px;background:var(--surface,#fff);color:inherit;display:grid;place-items:center}
+.vy-ttt-head>div{flex:1}.vy-ttt-head>div>span{font-size:10px;letter-spacing:.15em;font-weight:800;color:#7184a5}.vy-ttt-head h2{font-size:25px;margin:3px 0}.vy-ttt-head p{margin:0;color:var(--text-secondary,#64748b);font-size:13px}.vy-ttt-symbol{font-size:30px;font-weight:900;color:#8299c1}
+.vy-ttt-lobby,.vy-ttt-match{display:grid;gap:13px}
+.vy-ttt-mode{display:flex;align-items:center;gap:13px;padding:16px;border:1px solid var(--border,#e2e8f0);border-radius:17px;background:var(--surface,#fff)}
+.vy-ttt-mode>svg{width:22px;height:22px;color:#6685c1;flex:none}.vy-ttt-mode>div{flex:1;min-width:0}.vy-ttt-mode b,.vy-ttt-mode small{display:block}.vy-ttt-mode small{color:var(--text-secondary,#64748b);font-size:12px;margin-top:4px}
+.vy-ttt-mode button,.vy-ttt-join button,.vy-ttt-primary,.vy-ttt-outcome button{border:0;border-radius:11px;padding:11px 15px;background:#315fc2;color:white;font-weight:750;white-space:nowrap}
+.vy-ttt-mode select{border:1px solid var(--border,#dbe2ed);border-radius:9px;padding:9px;background:var(--surface,#fff);color:inherit}
+.vy-ttt-join{display:flex;align-items:end;gap:10px;padding:16px;border:1px solid var(--border,#e2e8f0);border-radius:17px;background:var(--surface,#fff)}
+.vy-ttt-join label{display:grid;gap:7px;flex:1;font-size:12px;font-weight:700}.vy-ttt-join input{min-width:0;padding:12px;border:1px solid var(--border,#dbe2ed);border-radius:10px;background:var(--surface,#fff);color:inherit}
+.vy-ttt-match{padding:16px;border:1px solid var(--border,#e2e8f0);border-radius:20px;background:var(--surface,#fff)}
+.vy-ttt-matchbar{display:flex;align-items:center;gap:10px;color:var(--text-secondary,#64748b);font-size:11px;font-weight:800;letter-spacing:.08em}.vy-ttt-matchbar>span:nth-child(2){margin-left:auto}.vy-ttt-matchbar button{border:0;background:transparent;color:inherit}
+.vy-ttt-matchbar .live{color:#15966a}.vy-ttt-matchbar .waiting{color:#c18a2d}
+.vy-ttt-invite{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;background:var(--surface-soft,#f5f7fb);border-radius:12px;font-size:12px}.vy-ttt-invite b{font-size:15px;letter-spacing:.12em;margin-left:5px}.vy-ttt-invite button{display:flex;align-items:center;gap:5px;border:0;background:transparent;color:#416dc0;font-weight:700}
+.vy-ttt-players{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin:12px 0}.vy-ttt-players>div{display:grid;justify-items:center;gap:4px;padding:12px;border-radius:14px;border:1px solid var(--border,#e2e8f0)}.vy-ttt-players>div.active{border-color:#5b82d2;background:#edf3ff}.vy-ttt-players>div>b{font-size:25px;font-weight:950}.vy-ttt-players .x{color:#376ac8}.vy-ttt-players .o{color:#e06c8d}.vy-ttt-players span{font-size:12px;font-weight:750}.vy-ttt-players small{font-size:10px;color:var(--text-secondary,#64748b)}
+.vy-ttt-status{text-align:center;font-weight:800;font-size:13px;padding:8px;color:var(--text-secondary,#64748b)}
+.vy-ttt-board{width:min(100%,390px);margin:10px auto 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:9px;aspect-ratio:1}
+.vy-ttt-board button{border:1px solid var(--border,#dce4f0);border-radius:17px;background:var(--surface-soft,#f5f7fb);font-size:clamp(42px,11vw,72px);font-weight:900;color:#376ac8;display:grid;place-items:center;min-width:0}
+.vy-ttt-board button.o{color:#e06c8d}.vy-ttt-board button:disabled{opacity:1}.vy-ttt-board button:not(:disabled){cursor:pointer}
+.vy-ttt-wait,.vy-ttt-outcome{display:grid;justify-items:center;gap:9px;text-align:center;padding:28px 14px}.vy-ttt-wait svg,.vy-ttt-outcome svg{width:30px;height:30px;color:#6685c1}.vy-ttt-wait span,.vy-ttt-outcome span{font-size:12px;color:var(--text-secondary,#64748b)}
+.vy-ttt-secondary{border:1px solid var(--border,#dce4f0);background:transparent;color:inherit;border-radius:10px;padding:10px 14px;font-weight:700;justify-self:center}
+.vy-ttt-notice,.vy-ttt-error{padding:11px 14px;border-radius:11px;font-size:13px}.vy-ttt-notice{background:#eaf7f0;color:#176b48}.vy-ttt-error{background:#fff0f0;color:#ad3434}
+@media(max-width:600px){.vy-ttt-mode{flex-wrap:wrap}.vy-ttt-mode>div{min-width:calc(100% - 45px)}.vy-ttt-mode button{margin-left:auto}.vy-ttt-join{align-items:stretch;flex-direction:column}.vy-ttt-invite{align-items:flex-start;flex-direction:column}.vy-ttt-head h2{font-size:22px}}
