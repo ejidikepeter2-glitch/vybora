@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useState} from "react";
 import type {User} from "firebase/auth";
 import {getIdToken} from "firebase/auth";
-import {ArrowLeft,RefreshCw,Users,Coins,Trophy,ShieldCheck,Copy,Flag} from "lucide-react";
+import {ArrowLeft,RefreshCw,Trophy,ShieldCheck,Copy,Flag} from "lucide-react";
 import CurrencyCoin from "./CurrencyCoin";
 type Match={id:string;code?:string|null;visibility:string;status:string;players:{X:string;O:string|null};playerNames:Record<string,string>;stake:number;pot:number;overs:number;innings:number;batting:"X"|"O";score:{X:{runs:number;wickets:number;balls:number};O:{runs:number;wickets:number;balls:number}};target:number|null;turnRole:"bat"|"bowl"|null;waitingFor:string|null;lastBall:any;history:any[];result:any};
 const parse=async(r:Response)=>{const raw=await r.text();let d:any;try{d=raw?JSON.parse(raw):{};}catch{throw new Error(raw.slice(0,200)||"Invalid server response.");}if(!r.ok)throw new Error(d.error||"Cricket request failed.");return d;};
@@ -12,7 +12,7 @@ export default function CricketGame({user,onBack}:{user:User;onBack:()=>void}){
  const refresh=useCallback(async()=>{try{const d=await api("get",match?.id?{matchId:match.id}:{});setMatch(d.match||null);setWaiting(d.waiting||[]);const token=await getIdToken(user);const w=await fetch("/api/wallet",{headers:{Authorization:"Bearer "+token}});if(w.ok){const x=await w.json();setBalance(Number(x.ecoinBalance||0));}setError("");}catch(e){setError(e instanceof Error?e.message:"Unable to load Cricket.");}},[api,user,match?.id]);
  useEffect(()=>{void refresh();const timer=window.setInterval(()=>void refresh(),1800);return()=>window.clearInterval(timer);},[refresh]);
  const act=async(action:string,body:Record<string,unknown>={})=>{setBusy(true);setError("");setNote("");try{const d=await api(action,body);if(d.match)setMatch(d.match);setNote(d.message||"Action completed.");await refresh();}catch(e){setError(e instanceof Error?e.message:"Cricket action failed.");}finally{setBusy(false);}};
- const over=(balls:number)=>Math.floor(balls/6)+"."+balls%6,me=match?.players.X===user.uid?"X":match?.players.O===user.uid?"O":null;
+ const over=(balls:number)=>Math.floor(balls/6)+"."+balls%6;
  return <section className="vy-cricket">
   <header className="vy-cricket-head"><button onClick={onBack}><ArrowLeft size={17}/> Arcade</button><div><span>VYBORA ARCADE · Ecoin match</span><h1>Cricket</h1><p>Two-player short-format cricket. Every delivery is resolved by the server.</p></div><div className="vy-cricket-wallet"><CurrencyCoin currency="ecoin" size="md"/><b>{balance===null?"…":balance.toLocaleString()}</b></div></header>
   {match?.status==="waiting"&&<section className="vy-cricket-panel"><span className="vy-cricket-kicker">WAITING FOR OPPONENT</span><h2>Your match is ready</h2><p>{match.overs} overs each · {match.stake.toLocaleString()} Ecoin each · prize pool {match.pot.toLocaleString()} Ecoin.</p>{match.code&&<button className="vy-cricket-code" onClick={()=>{void navigator.clipboard?.writeText(match.code||"");setNote("Invite code copied.");}}>Invite code <b>{match.code}</b><Copy size={16}/></button>}<button className="vy-cricket-secondary" onClick={()=>void refresh()}><RefreshCw size={15}/> Check for opponent</button><button className="vy-cricket-forfeit" disabled={busy} onClick={()=>void act("cancel",{matchId:match.id})}>Cancel match and refund stake</button></section>}
