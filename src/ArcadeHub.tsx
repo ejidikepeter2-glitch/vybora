@@ -6,6 +6,14 @@ import CurrencyCoin from "./CurrencyCoin";
 import PokerTable from "./PokerTable";
 
 type Game="home"|"jack"|"poker";
+async function readApiJson(response:Response){
+ const raw=await response.text();
+ let data:any={};
+ try{data=raw?JSON.parse(raw):{};}catch{throw new Error(raw.trim().slice(0,240)||`Server returned HTTP ${response.status}.`);}
+ if(!response.ok)throw new Error(data.error||data.message||`Request failed (${response.status}).`);
+ return data;
+}
+
 type Card={rank:number;suit:string;label:string};
 type Player={uid:string;name:string;stake:number;cardCount:number;hasPicked:boolean;cards:Card[];isBot?:boolean};
 type Round={id:string;status:"open"|"settled";stake:number;createdAtMs:number;endsAtMs:number;remainingMs:number;pot:number;players:Player[];result?:{winnerIds:string[];winnerNames:string[];winnerDetails?:{uid:string;name:string;cardCount:number;stake:number;payout:number;cards:Card[]}[];totalCardCount?:number;totalWinningCards?:number;winnerCount?:number;prizePool:number;payouts:Record<string,number>;refundedIds:string[];playerCount:number;eligibleCount:number;winningRank:number|null}|null};
@@ -16,8 +24,7 @@ export default function ArcadeHub({user,onMemoryMatch,onTicTacToe}:{user:User;on
  const callApi=useCallback(async(method:"GET"|"POST",body?:Record<string,unknown>)=>{
   const token=await getIdToken(user);
   const response=await fetch("/api/jack-mate",{method,headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json","X-Player-Name":username},...(body?{body:JSON.stringify(body)}:{})});
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Game service is unavailable.");
+  const data=await readApiJson(response);
   return data as ApiState&{ok?:boolean;message?:string};
  },[user,username]);
  const refresh=useCallback(async(loadWallet=true)=>{
